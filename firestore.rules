@@ -37,6 +37,14 @@ service cloud.firestore {
 
       // Private messages: a copy goes into the inbox of each person it is for, and the sender's.
       // Only the inbox's owner can read it; the sender writes in their own name and can take it back.
+      // the shared battle map: one doc the DM writes and players update with their moves
+      match /state/{doc} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.resource.data.json is string
+          && request.resource.data.json.size() < 400000 && request.resource.data.by == request.auth.uid;
+        allow delete: if false;
+      }
+
       match /inbox/{owner}/msgs/{id} {
         allow read: if request.auth != null && request.auth.uid == owner;
         allow create: if request.auth != null

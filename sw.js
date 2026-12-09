@@ -1,10 +1,10 @@
 // Campaign Table service worker: keeps the whole app on the device so it opens and works offline.
 // Bump CACHE_NAME whenever a file changes, so installed copies pick up the new version.
-const CACHE_NAME = 'campaign-table-v15';
+const CACHE_NAME = 'campaign-table-v16';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json',
   './data/rules.json', './data/srd.json', './data/srd2.json', './data/vault.json',
-  './fonts/fonts.css', './lib/cloud.js', './lib/tokens.js', './lib/props.js',
+  './fonts/fonts.css', './lib/cloud.js', './lib/tokens.js', './lib/props.js', './lib/world.js',
   './fonts/im-fell-english-sc-latin-400-normal.woff2',
   './fonts/alegreya-latin-700-normal.woff2', './fonts/alegreya-latin-800-normal.woff2',
   './fonts/alegreya-latin-ext-700-normal.woff2', './fonts/alegreya-latin-ext-800-normal.woff2',

@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Campaign Table</title>
 <meta name="claude:search" content="A tabletop roleplaying companion app laid out like a game table: green felt, card-stock panels and round tokens. A master switch flips between a DM side and a player side; every section can live on either side, and you can add your own pages and custom trackers. Tracks combat, party, punishment points, tarot cards, prize wheels, monsters, items, character sheets, dice and rules lookups. Docs, slides and fillable PDFs share one Documents section, and a player kit covers turns, health, rests, coin and a party journal.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b3a21">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Campaign Table">
 <style>/* VOICE everyday game-night tool: warm, tactile, quick at the table
    IDEA a game table: felt cloth, card-stock sheets, round tokens, a wooden rail for the controls
    PICTURE the live table itself: initiative cards, the HP token, the wheel, the tarot card
@@ -1027,7 +1033,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!UI.wz)return;
  if(t.dataset.wzs){const d=UI.wz.d,c=rc(d.cls),n=c?c.skillPicks:2;if(t.checked){if(d.skills.length>=n){t.checked=false;toast('That is all '+n+' picks. Untick one first.');return}d.skills.push(t.dataset.wzs)}else d.skills=d.skills.filter(x=>x!==t.dataset.wzs)}},true);
 
 /* ---------- loading files: Word (.docx), PDF, text, web pages ---------- */
-const LIBS={jszip:'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',mammoth:'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'};
+const LIBS={jszip:'lib/jszip.min.js',mammoth:'lib/mammoth.browser.min.js',pdfw:'lib/pdf.worker.min.js',pdf:'lib/pdf.min.js'};
 const libP={};
 const loadLib=k=>libP[k]||(libP[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIBS[k];s.onload=ok;s.onerror=()=>{delete libP[k];no(new Error('lib'))};document.head.appendChild(s)}));
 async function readFile(f){const n=f.name.toLowerCase();
@@ -1132,7 +1138,7 @@ function splitPicker(){const cur=UI.sec[UI.mode];sheet(`<h2 id="bsT">Split scree
  ${UI.split2?'<button type="button" class="bad" style="width:100%;margin-top:6px" data-a="unsplit">Turn split screen off</button>':''}`)}
 
 /* ---------- PDF editor ---------- */
-const PDFLIB='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';LIBS.pdflib=PDFLIB;
+const PDFLIB='lib/pdf-lib.min.js';LIBS.pdflib=PDFLIB;
 let PDF=null;   // {name, bytes, pages:[{w,h,scale}], fields:[], vals:{}, adds:[], tool}
 function vPdf(){if(!PDF)return `<h2 class="sect">PDF editor</h2><div class="pane" style="padding:16px;text-align:center"><p style="margin-top:0">Open a PDF to fill in its form fields, type anywhere on the page, white out mistakes or highlight, then save a new copy.</p>
  <label class="filebtn pri" style="max-width:320px;margin:0 auto"><input type="file" accept=".pdf,application/pdf" id="pdfIn">Open a PDF</label><p class="note">Fillable character sheets get boxes you can type straight into. Nothing leaves your device until you save the PDF.</p></div>`;
@@ -2100,7 +2106,7 @@ async function pdfToDeck(f,title){await loadLib('pdfw');await loadLib('pdf');con
  return out}
 
 /* saving decks as files */
-LIBS.pptx='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+LIBS.pptx='lib/pptxgen.bundle.js';
 function slParas(html,base){const root=document.createElement('div');root.innerHTML=sanitize(html||'');const P=[];let cur=null;
  const al=n=>{const a=n.style&&n.style.textAlign;return a==='center'||(n.classList&&n.classList.contains('gc'))?'center':a==='right'?'right':a==='justify'?'justify':''};
  const open=po=>{cur={po,runs:[]};P.push(cur)};
@@ -2686,7 +2692,8 @@ const tbNewCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint32Array
 const tbClean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
 function tbStripDm(o){if(typeof o==='string')return /class="dmo"/.test(o)?(()=>{const d=new DOMParser().parseFromString('<div>'+o+'</div>','text/html');d.querySelectorAll('.dmo').forEach(n=>n.remove());return d.body.firstChild.innerHTML})():o;
  if(Array.isArray(o))return o.map(tbStripDm);if(o&&typeof o==='object'){const r={};for(const k in o)r[k]=tbStripDm(o[k]);return r}return o}
-async function tbConnect(){const T=TB();if(!T){if(TUN){TUN();TUN=null}TCODE=null;TSTATE='off';TMSGS=[];TPEOPLE=[];return}if(T.code===TCODE&&TSTATE!=='bad')return;
+async function tbConnect(){const T=TB();if(!T){if(TUN){TUN();TUN=null}tbP2PStop();TCODE=null;TSTATE='off';TMSGS=[];TPEOPLE=[];return}
+ if(tbP2P()){if(T.code===TCODE&&TP)return;tbP2PStop();return tbP2PStart(T)}tbP2PStop();if(T.code===TCODE&&TSTATE!=='bad')return;
  const db=await tbDb();if(!db){TSTATE='none';tbRefresh();return}if(TUN){TUN();TUN=null}TCODE=T.code;TSTATE='connecting';const code=T.code;
  clearTimeout(TWAIT);TWAIT=setTimeout(()=>{if(TSTATE==='connecting'){TSTATE='slow';tbRefresh()}},10000);
  try{const u1=db.collection('tables/'+code+'/msgs').orderBy('at','desc').limit(80).onSnapshot(s=>{if(TCODE!==code)return;clearTimeout(TWAIT);TMSGS=s.docs.map(d=>Object.assign({id:d.id},d.data()));TSTATE='on';tbAuto();tbRefresh()},e=>{TSTATE='bad';tbRefresh()});
@@ -2705,6 +2712,7 @@ function tbTake(m,quiet){const T=TB(),d=tbParse(m);if(!T||!d)return false;const 
   if(x)Object.assign(x,body);else{x=Object.assign({id:nid('d'),shared:pl,src,folder:'From the table'},body);C.docs.unshift(x)}}
  else if(m.kind==='char'){if(!d.name||typeof d.name!=='string')return false;const inc=clone(d);delete inc.id;delete inc.dmNotes;delete inc.kit;let p=C.players.find(q=>(q.name||'').trim().toLowerCase()===d.name.trim().toLowerCase());
   if(p){const keep={id:p.id,dmNotes:p.dmNotes,kit:p.kit};if(T.role==='dm')keep.pp=p.pp;Object.assign(p,inc,keep)}else{p=Object.assign(newPC(),inc,{id:nid('p')});C.players.push(p)}fix()}
+ else if(m.kind==='pdf'&&d.b64){tbPdfB64(d,src,pl)}
  else if(m.kind==='pdf'){if(!d.asset)return false;let f=(C.files||[]).find(y=>y.src===src);const body={name:String(d.name||'Shared.pdf').slice(0,200),type:'application/pdf',size:+d.size||0,asset:String(d.asset),pages:+d.pages||0,ed:d.ed&&typeof d.ed==='object'?d.ed:undefined,edAt:Date.now()};
   if(f)Object.assign(f,body);else{f=Object.assign({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),folder:'',shared:pl,src},body);(C.files||(C.files=[])).unshift(f)}}
  else if(m.kind==='lib'){if(!tbLibTake(d))return false}
@@ -2714,22 +2722,22 @@ function tbTake(m,quiet){const T=TB(),d=tbParse(m);if(!T||!d)return false;const 
 function tbAuto(){const T=TB();if(!T||!T.auto)return;let n=0;TMSGS.slice().reverse().forEach(m=>{if(!tbForMe(m)||(T.took||{})[m.id])return;const d=tbParse(m);if(!d)return;const src=(m.fromId||'?')+':'+(d.id||m.title);
  const known=m.kind==='doc'?C.docs.some(y=>y.src===src):m.kind==='pdf'?(C.files||[]).some(y=>y.src===src):m.kind==='char'?C.players.some(q=>(q.name||'').trim().toLowerCase()===String(d.name||'').trim().toLowerCase()):m.kind==='lib'?(()=>{const L=tbLibOf(d.lib);return !!L&&Array.isArray(d.entries)&&d.entries.length>0&&!d.give&&d.entries.every(e=>e&&L[3]().some(y=>(y.name||'').trim().toLowerCase()===String(e.name||'').trim().toLowerCase()))})():false;
  if(known&&tbTake(m,true))n++});if(n){toast(n+' update'+(n>1?'s':'')+' from the table applied.');if(['share','chars','docs','kit','party'].includes(UI.sec[UI.mode]))render()}}
-async function tbSend(){const T=TB(),db=await tbDb();if(!T||!db){toast('Join a table first.');return}const S=UI.tbs||(UI.tbs={k:'note'}),k=S.k,to=$('#tbTo')?.value||'all',txt=($('#tbTxt')?.value||'').trim(),dm=UI.mode==='dm';let data=null,title='';
+async function tbSend(){const T=TB(),db=TP?null:await tbDb();if(!T||(!TP&&!db)){toast('Join a table first.');return}if(TP&&TSTATE!=='on'){toast('Not connected to the table right now.');return}const S=UI.tbs||(UI.tbs={k:'note'}),k=S.k,to=$('#tbTo')?.value||'all',txt=($('#tbTxt')?.value||'').trim(),dm=UI.mode==='dm';let data=null,title='';
  if(k==='note'){if(!txt){toast('Write something first.');return}data={text:txt.slice(0,4000)};title=txt.slice(0,60)}
  else if(k==='doc'){const x=C.docs.find(y=>y.id===$('#tbPick')?.value);if(!x){toast('Pick a doc.');return}const c=tbStripDm(clone(x));data={id:x.id,title:c.title,html:c.html,text:c.text,tabs:c.tabs};title=x.title||'Untitled doc'}
  else if(k==='char'){const p=C.players.find(y=>y.id===$('#tbPick')?.value);if(!p){toast('Pick a character.');return}const c=clone(p);delete c.dmNotes;data=c;title=p.name+' (character sheet)'}
  else if(k==='lib'){data=tbLibData();if(!data){toast('Tick at least one entry.');return}const L=tbLibOf(data.lib);title=data.entries.length===1?data.entries[0].name:data.entries.length+' '+L[1].toLowerCase();if(data.give)title+=' for '+data.give;UI.tbs.sel={}}
- else if(k==='pdf'){const f=(C.files||[]).find(y=>y.id===$('#tbPick')?.value);if(!f){toast('Pick a PDF.');return}if(!f.asset){toast('This PDF is kept on this device only, so it cannot be sent. Add it again while signed in.');return}data={id:f.id,name:f.name,size:f.size,asset:f.asset,pages:f.pages,ed:f.ed};title=f.name}
- const s=JSON.stringify(data);if(s.length>800000){toast('That is too big to send (pictures inside take a lot of room).');return}
+ else if(k==='pdf'){const f=(C.files||[]).find(y=>y.id===$('#tbPick')?.value);if(!f){toast('Pick a PDF.');return}if(TP){const bl=await fileBlob(f);if(!bl){toast('This PDF is not on this device.');return}data={id:f.id,name:f.name,size:f.size,pages:f.pages,ed:f.ed,b64:await tbB64(bl)}}else{if(!f.asset){toast('This PDF is kept on this device only, so it cannot be sent. Add it again while signed in.');return}data={id:f.id,name:f.name,size:f.size,asset:f.asset,pages:f.pages,ed:f.ed}}title=f.name}
+ const s=JSON.stringify(data);if(s.length>(TP?25e6:800000)){toast('That is too big to send (pictures inside take a lot of room).');return}
  const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
- try{await db.doc('tables/'+T.code+'/msgs/'+id).set({from:String(T.name||'Someone').slice(0,40),fromId:TUID||'',role:T.role,to,kind:k,title:String(title).slice(0,120),note:k==='note'?'':txt.slice(0,500),data:s,at:Date.now()});
+ try{await tbPut({id,from:String(T.name||'Someone').slice(0,40),fromId:TUID||'',role:T.role,to,kind:k,title:String(title).slice(0,120),note:k==='note'?'':txt.slice(0,500),data:s,at:Date.now()});
   (T.took||(T.took={}))[id]=1;save();toast('Sent to '+(to==='all'?'everyone':to==='dm'?'the DM':esc(to))+'.');const t=$('#tbTxt');if(t)t.value=''}catch(e){toast('Could not send just now. Check your connection, and that you can use this app (not only view it).')}}
 function vShare(){const T=TB(),dm=UI.mode==='dm',S=UI.tbs||(UI.tbs={k:'note'});
- if(store!=='db')return `<h2 class="sect">Share</h2><div class="pane" style="padding:14px"><p style="margin-top:0">Sharing between devices needs this app opened in Claude while signed in, so it can reach the shared storage.</p><p class="note">Right now it is saving in this browser only.</p></div>`;
+ if(store!=='db'&&!window.RTCPeerConnection)return `<h2 class="sect">Share</h2><div class="pane" style="padding:14px"><p style="margin-top:0">This browser cannot connect to other devices. Open the app in Claude, or in a current browser.</p></div>`;
  if(!T)return `<h2 class="sect">Share</h2><div class="cols"><div>${dm?pane('tbstart','Start a table',`<p style="margin-top:0">Make a table code and give it to your players. They join with it from their own device, and you can send each other notes, docs, character sheets and PDFs.</p><label class="f">Your name at the table<input id="tbName" value="DM" aria-label="Your name at the table"></label><button type="button" class="pri" style="width:100%;margin-top:10px" data-a="tbStart">Start a table</button>`):''}
   ${pane('tbjoin','Join a table',`<p style="margin-top:0">${dm?'Already have a code from another device? ':''}Enter the code the DM gave you.</p><div class="fields"><label class="f">Table code<input id="tbCode" autocapitalize="characters" autocomplete="off" aria-label="Table code"></label><label class="f">Your name at the table<input id="tbName2" value="${esc(dm?'DM':(C.players[0]?.player||C.players[0]?.name||''))}" aria-label="Your name"></label></div><button type="button" class="${dm?'':'pri'}" style="width:100%;margin-top:10px" data-a="tbJoin">Join</button>`)}</div>
-  <div>${pane('tbhow','How it works',`<p style="margin-top:0">Players need to be able to open this app in Claude; share it with them from its page. What you send lands in the other person's Share inbox, and they choose to take it.</p><p class="note">Anyone who can open this app and knows the code can read what is sent at that table. DM-only blocks and DM notes are taken out before anything leaves the DM side.</p>`)}</div></div>`;
- const st={on:'Connected',connecting:'Connecting…',slow:'Still connecting…',bad:'Could not connect',none:'Sharing is not available here',off:'Off'}[TSTATE]||TSTATE;
+  <div>${pane('tbhow','How it works',`${store==='db'?`<p style="margin-top:0">In Claude: players need to be able to use this app; share it with them from its page. Messages wait in shared storage, so nobody needs to be online at the same time.</p>`:`<p style="margin-top:0">Opened as a file: devices connect straight to each other over the internet. The DM's device holds the table, so it must have the app open on Share's table while players send and receive.</p>`}<p>What you send lands in the other person's Share inbox, and they choose to take it.</p><p class="note">A table started in Claude and one started from the file can't talk to each other; everyone uses the same one.</p><p class="note">Anyone who can open this app and knows the code can read what is sent at that table. DM-only blocks and DM notes are taken out before anything leaves the DM side.</p>`)}</div></div>`;
+ const st={nohost:'Waiting for the DM’s device',on:TP?(TP.host?'Hosting':'Connected'):'Connected',connecting:'Connecting…',slow:'Still connecting…',bad:'Could not connect',none:'Sharing is not available here',off:'Off'}[TSTATE]||TSTATE;
  const people=TPEOPLE.slice().sort((a,b)=>(b.role==='dm')-(a.role==='dm')||(a.name||'').localeCompare(b.name||''));
  const inbox=TMSGS.filter(tbForMe),mine=TMSGS.filter(m=>m.fromId===TUID);
  const docs=C.docs.filter(x=>dm||x.shared),pdfs=(C.files||[]).filter(f=>fileKind(f)==='pdf'&&(dm||f.shared));
@@ -2747,7 +2755,7 @@ function vShare(){const T=TB(),dm=UI.mode==='dm',S=UI.tbs||(UI.tbs={k:'note'});
   ${m.kind==='lib'?(()=>{const d=tbParse(m)||{},L=tbLibOf(d.lib);return `<p class="tag" style="margin:6px 0">${esc(L?L[1]:'Entries')}: ${esc((d.entries||[]).map(e=>e&&e.name).filter(Boolean).join(', '))}${d.give?' · for '+esc(d.give):''}</p>`})():''}${m.kind==='note'?`<p class="pre" style="margin:6px 0">${esc(tbParse(m)?.text||'')}</p>`:m.note?`<p class="pre" style="margin:6px 0">${esc(m.note)}</p>`:''}
   <div class="row" style="margin-top:6px">${m.kind==='note'?`<button type="button" class="sm" data-a="tbTake" data-v="${esc(m.id)}" ${took?'disabled':''}>${took?'In the log':'Save to log'}</button>`:`<button type="button" class="sm ${took?'':'pri'}" data-a="tbTake" data-v="${esc(m.id)}">${took?'Take again':m.kind==='char'?'Take the sheet':m.kind==='lib'?'Add to my library':'Take it'}</button>`}</div></div>`}).join('')||'<p class="empty">Nothing for you yet.</p>')}</div>
  <div>${pane('tbtab','This table',`<div class="row" style="align-items:center"><span class="tbcode num">${esc(T.code)}</span><span class="chip ${TSTATE==='on'?'on':TSTATE==='bad'?'red':''}">${esc(st)}</span></div>
-  <p class="tag">${T.role==='dm'?'Give this code to your players.':'You joined as a player.'}</p>
+  <p class="tag">${T.role==='dm'?'Give this code to your players.':'You joined as a player.'}${TP?(TP.host?' This device holds the table: keep it open.':' Connected straight to the DM’s device.'):''}</p>
   <label class="f">Your name at the table<input data-k="camp::table.name" value="${esc(T.name||'')}"></label>
   <h3 style="font-size:18px;margin:12px 0 4px">At the table</h3>${people.map(p=>`<div class="trk"><span class="lbl">${esc(p.name||'Someone')}${p.id===(TUID||'me')?' <span class="tag">you</span>':''}</span><span class="tag">${p.role==='dm'?'DM':'Player'} · ${when(p.at)}</span></div>`).join('')||'<p class="empty">Nobody yet.</p>'}
   <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" style="width:24px;min-height:24px" data-k="camp::table.auto" ${T.auto?'checked':''}>Apply updates to things I already took, automatically</label>
@@ -2755,17 +2763,17 @@ function vShare(){const T=TB(),dm=UI.mode==='dm',S=UI.tbs||(UI.tbs={k:'note'});
  ${mine.length?pane('tbsent',`Sent <span class="tag">${mine.length}</span>`,mine.map(m=>`<div class="trk"><span class="lbl">${esc(m.title||m.kind)} <span class="tag">to ${esc(m.to==='all'?'everyone':m.to==='dm'?'the DM':m.to)} · ${when(m.at)}</span></span><button type="button" class="sm ghost" data-a="tbDel" data-v="${esc(m.id)}" aria-label="Take it back">✕</button></div>`).join('')+'<p class="note">✕ takes it back for anyone who has not taken it yet.</p>'):''}</div></div>`}
 async function tbAct(a,v,b){const T=TB();
  switch(a){
- case'tbStart':{const db=await tbDb();if(!db){toast('Sharing needs this app opened in Claude, signed in.');return false}C.table={code:tbNewCode(),name:($('#tbName')?.value||'DM').trim().slice(0,40)||'DM',role:'dm',took:{},seen:Date.now(),auto:true};save();TSTATE='off';TCODE=null;await tbConnect();return true}
+ case'tbStart':{const db=tbP2P()?null:await tbDb();if(!db&&!window.RTCPeerConnection){toast('This browser cannot connect to other devices.');return false}C.table={code:tbNewCode(),name:($('#tbName')?.value||'DM').trim().slice(0,40)||'DM',role:'dm',took:{},seen:Date.now(),auto:true};save();TSTATE='off';TCODE=null;await tbConnect();return true}
  case'tbJoin':{const code=tbClean($('#tbCode')?.value),name=($('#tbName2')?.value||'').trim().slice(0,40);if(code.length<6){toast('Enter the table code.');return false}if(!name){toast('Add your name.');return false}C.table={code,name,role:UI.mode==='dm'?'dm':'player',took:{},seen:0,auto:true};save();TCODE=null;await tbConnect();return true}
  case'tbLeave':{if(!await ask('Leave this table?','You stop seeing its messages here. You can join again with the code.'))return false;try{const db=await tbDb();if(db&&T)await db.doc('tables/'+T.code+'/people/'+(TUID||'me')).delete()}catch(e){}C.table=null;save();await tbConnect();return true}
- case'tbRetry':TCODE=null;TSTATE='off';await tbConnect();return true;
+ case'tbRetry':TCODE=null;TSTATE='off';tbP2PStop();await tbConnect();return true;
  case'tbKind':(UI.tbs||(UI.tbs={})).k=v;return true;
  case'tbAll':{const S=UI.tbs||(UI.tbs={}),sel=S.sel||(S.sel={}),list=tbLibList(S.lib||'items'),all=list.every(({i})=>sel[S.lib+':'+i]);list.forEach(({i})=>{if(all)delete sel[S.lib+':'+i];else sel[S.lib+':'+i]=1});return true}
  case'tbSend':await tbSend();return true;
  case'tbTake':{const m=TMSGS.find(x=>x.id===v);if(m&&!tbTake(m))toast('That item could not be read.');return true}
- case'tbDel':{const db=await tbDb();try{await db.doc('tables/'+T.code+'/msgs/'+v).delete()}catch(e){toast('Could not take it back just now.')}return true}}
+ case'tbDel':{try{await tbDelMsg(v)}catch(e){toast('Could not take it back just now.')}return true}}
  return false}
-document.addEventListener('change',async e=>{if(e.target.dataset?.k!=='camp::table.name')return;const T=TB(),db=await tbDb();if(T&&db){try{await db.doc('tables/'+T.code+'/people/'+(TUID||'me')).set({name:String(T.name||'Someone').slice(0,40),role:T.role,at:Date.now()})}catch(x){}}});
+document.addEventListener('change',async e=>{if(e.target.dataset?.k!=='camp::table.name')return;const T=TB();if(TP&&T){const p={id:TUID,name:String(T.name||'Someone').slice(0,40),role:T.role};if(TP.host){const me=TPEOPLE.find(q=>q.id===TUID);if(me)me.name=p.name;tbBroadcast({t:'people',people:tbPeopleOut()})}else if(TP.conn&&TP.conn.open)TP.conn.send({t:'name',p});return}const db=await tbDb();if(T&&db){try{await db.doc('tables/'+T.code+'/people/'+(TUID||'me')).set({name:String(T.name||'Someone').slice(0,40),role:T.role,at:Date.now()})}catch(x){}}});
 
 /* ---------- table sharing: library entries, one or many at once ---------- */
 const TB_LIBS=[['items','Items','i',()=>C.items],['cards','Tarot cards','c',()=>C.cards],['npcs','NPCs','n',()=>C.npcs],['effects','Status effects','f',()=>C.effects],['house','House rules','h',()=>C.house],['monsters','Monsters','m',()=>C.monsters]];
@@ -2792,9 +2800,61 @@ function tbLibTake(d){const L=tbLibOf(d.lib);if(!L||!Array.isArray(d.entries))re
  if(d.give){const p=C.players.find(q=>(q.name||'').trim().toLowerCase()===String(d.give).trim().toLowerCase());if(p)d.entries.forEach(e=>{if(e&&e.name&&!p.items.includes(e.name))p.items.push(String(e.name))})}
  return true}
 
+/* ---------- table sharing without Claude: a direct link between devices (PeerJS) ---------- */
+// Opened as a plain file, the DM's device hosts the table under a name made from the code; players connect to it and the host passes messages on.
+LIBS.peer='lib/peerjs.min.js';
+let TP=null;
+const tbP2P=()=>store!=='db';
+const tbDev=()=>{let d=null;try{d=localStorage.getItem('ct_dev')}catch(e){}if(!d){d='d'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('ct_dev',d)}catch(e){}}return d};
+const tbPid=code=>'campaign-table-'+String(code).toLowerCase();
+function tbKeepLog(){const T=TB();if(T){T.log=TMSGS.filter(m=>(m.data||'').length<200000).slice(0,80);save()}}
+const tbSaneMsg=m=>m&&typeof m==='object'&&typeof m.id==='string'&&typeof m.data==='string'?{id:m.id.slice(0,40),from:String(m.from||'').slice(0,40),fromId:String(m.fromId||'').slice(0,60),role:m.role==='dm'?'dm':'player',to:String(m.to||'all').slice(0,40),kind:String(m.kind||''),title:String(m.title||'').slice(0,120),note:String(m.note||'').slice(0,500),data:m.data,at:+m.at||Date.now()}:null;
+function tbAddMsg(m){if(!m||TMSGS.some(x=>x.id===m.id))return false;TMSGS.unshift(m);TMSGS.sort((a,b)=>(b.at||0)-(a.at||0));TMSGS=TMSGS.slice(0,80);tbKeepLog();return true}
+function tbDropMsg(id){TMSGS=TMSGS.filter(m=>m.id!==id);tbKeepLog()}
+const tbPeopleOut=()=>TPEOPLE.map(p=>({id:p.id,name:p.name,role:p.role,at:p.at}));
+function tbBroadcast(x,skip){((TP&&TP.conns)||[]).forEach(c=>{if(c!==skip&&c.open){try{c.send(x)}catch(e){}}})}
+function tbP2PStop(){if(TP){clearTimeout(TP.retry);try{TP.peer&&TP.peer.destroy()}catch(e){}TP=null}}
+function tbRetry(){if(!TP)return;clearTimeout(TP.retry);TP.retry=setTimeout(()=>{if(TB()&&TSTATE!=='on'){const T=TB();tbP2PStop();tbP2PStart(T)}},6000)}
+async function tbP2PStart(T){TUID=tbDev();TMSGS=(T.log||[]).map(tbSaneMsg).filter(Boolean);TPEOPLE=[];TCODE=T.code;TSTATE='connecting';tbRefresh();
+ if(!window.RTCPeerConnection){TSTATE='none';tbRefresh();return}
+ try{await loadLib('peer')}catch(e){TSTATE='bad';tbRefresh();return}
+ if(!TB()||TB().code!==T.code)return;const code=T.code,me={id:TUID,name:String(T.name||'Someone').slice(0,40),role:T.role,at:Date.now()};
+ const asClient=()=>{const peer=new window.Peer();TP={peer,host:false};
+  peer.on('open',()=>{const c=peer.connect(tbPid(code),{reliable:true});TP.conn=c;
+   c.on('open',()=>{TSTATE='on';c.send({t:'hello',p:me});tbRefresh()});c.on('data',tbClientData);c.on('close',()=>{TSTATE='bad';tbRefresh();tbRetry()})});
+  peer.on('error',e=>{TSTATE=e&&e.type==='peer-unavailable'?'nohost':'bad';tbRefresh();tbRetry()})};
+ const asHost=()=>{const peer=new window.Peer(tbPid(code));TP={peer,host:true,conns:[]};
+  peer.on('open',()=>{TSTATE='on';TPEOPLE=[me];tbRefresh()});
+  peer.on('connection',c=>{TP.conns.push(c);c.on('data',x=>tbHostData(c,x));c.on('close',()=>{TP.conns=TP.conns.filter(y=>y!==c);TPEOPLE=TPEOPLE.filter(p=>p.cid!==c.connectionId);tbBroadcast({t:'people',people:tbPeopleOut()});tbRefresh()})});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'){try{peer.destroy()}catch(x){}asClient()}else if(e&&e.type!=='peer-unavailable'){TSTATE='bad';tbRefresh();tbRetry()}})};
+ if(T.role==='dm')asHost();else asClient()}
+function tbHostData(c,x){if(!x||typeof x!=='object')return;
+ if(x.t==='hello'&&x.p){const p={id:String(x.p.id||c.peer).slice(0,60),name:String(x.p.name||'Someone').slice(0,40),role:x.p.role==='dm'?'dm':'player',at:Date.now(),cid:c.connectionId};TPEOPLE=TPEOPLE.filter(q=>q.id!==p.id).concat(p);try{c.send({t:'sync',msgs:TMSGS,people:tbPeopleOut()})}catch(e){}tbBroadcast({t:'people',people:tbPeopleOut()},c);tbRefresh()}
+ else if(x.t==='msg'){const m=tbSaneMsg(x.m);if(m&&tbAddMsg(m)){tbBroadcast({t:'msg',m});tbAuto();tbRefresh()}}
+ else if(x.t==='del'&&typeof x.id==='string'){tbDropMsg(x.id);tbBroadcast({t:'del',id:x.id});tbRefresh()}
+ else if(x.t==='name'&&x.p){const p=TPEOPLE.find(q=>q.cid===c.connectionId);if(p){p.name=String(x.p.name||'Someone').slice(0,40);tbBroadcast({t:'people',people:tbPeopleOut()});tbRefresh()}}}
+function tbClientData(x){if(!x||typeof x!=='object')return;
+ if(x.t==='sync'){TMSGS=(Array.isArray(x.msgs)?x.msgs:[]).map(tbSaneMsg).filter(Boolean);tbKeepLog();TPEOPLE=Array.isArray(x.people)?x.people:[];tbAuto();tbRefresh()}
+ else if(x.t==='msg'){const m=tbSaneMsg(x.m);if(m&&tbAddMsg(m)){tbAuto();tbRefresh()}}
+ else if(x.t==='del'&&typeof x.id==='string'){tbDropMsg(x.id);tbRefresh()}
+ else if(x.t==='people'&&Array.isArray(x.people)){TPEOPLE=x.people;tbRefresh()}}
+async function tbPut(m){if(TP){if(TP.host){tbAddMsg(m);tbBroadcast({t:'msg',m});return}if(TP.conn&&TP.conn.open){TP.conn.send({t:'msg',m});tbAddMsg(m);return}throw new Error('offline')}
+ const db=await tbDb();await db.doc('tables/'+TB().code+'/msgs/'+m.id).set(m)}
+async function tbDelMsg(id){if(TP){tbDropMsg(id);if(TP.host)tbBroadcast({t:'del',id});else if(TP.conn&&TP.conn.open)TP.conn.send({t:'del',id});return}const db=await tbDb();await db.doc('tables/'+TB().code+'/msgs/'+id).delete()}
+const tbB64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(blob)});
+async function tbPdfB64(d,src,pl){try{const bin=atob(d.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const blob=new Blob([u],{type:'application/pdf'}),name=String(d.name||'Shared.pdf').slice(0,200);
+ const x=await filePut(blob,name);Object.assign(x,{src,shared:pl,pages:+d.pages||0,ed:d.ed&&typeof d.ed==='object'?d.ed:undefined,edAt:Date.now()});C.files=(C.files||[]).filter(f=>f.src!==src);C.files.unshift(x);save();render()}catch(e){toast('That PDF could not be saved here.')}}
+
 /* ---------- boot ---------- */
 (async()=>{try{R=await fetch('data/rules.json').then(x=>x.json());if(!C){C=Object.assign(BLANK(),{id:'blank'});fix()}render()}
  catch(e){$('#view').innerHTML='<h2 class="sect">The rules did not load. Reload to try again.</h2>'}bootStore()})();
+}
+</script>
+<script>
+// Installable app (PWA): only when opened on its own from a web server, not inside Press Play or another page.
+if ('serviceWorker' in navigator && window.self === window.top && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
 }
 </script>
 </body>

@@ -1,10 +1,10 @@
 // Campaign Table service worker: keeps the whole app on the device so it opens and works offline.
 // Bump CACHE_NAME whenever a file changes, so installed copies pick up the new version.
-const CACHE_NAME = 'campaign-table-v1';
+const CACHE_NAME = 'campaign-table-v2';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json',
   './data/rules.json', './data/srd.json', './data/srd2.json', './data/vault.json',
-  './fonts/fonts.css',
+  './fonts/fonts.css', './lib/cloud.js',
   './fonts/im-fell-english-sc-latin-400-normal.woff2',
   './fonts/alegreya-latin-700-normal.woff2', './fonts/alegreya-latin-800-normal.woff2',
   './fonts/alegreya-latin-ext-700-normal.woff2', './fonts/alegreya-latin-ext-800-normal.woff2',
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
 // Loaded only when a feature needs them (Word, PDF, slides, table sharing); cached in the background after install.
 const LATER_ASSETS = [
   './lib/jszip.min.js', './lib/mammoth.browser.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js',
-  './lib/pdf-lib.min.js', './lib/pptxgen.bundle.js', './lib/peerjs.min.js'
+  './lib/pdf-lib.min.js', './lib/pptxgen.bundle.js', './lib/peerjs.min.js', './lib/firebase.min.js'
 ];
 
 self.addEventListener('install', e => {

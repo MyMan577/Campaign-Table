@@ -1326,7 +1326,7 @@ function exportMenu(kind,id){const B=(v,t,sub)=>`<button type="button" class="gh
  const star=B('ddg','<b>.dndungeon</b> (best)','Everything kept, opens here');if(kind==='deck'||kind==='decks'){slExportMenu(kind,id,B,star);return}
  if(kind==='doc'){const x=C.docs.find(d=>d.id===id);if(!x)return;sheet(`<h2 id="bsT">Save “${esc(x.title||'Untitled')}”</h2>${star}${B('docx','Word (.docx)','Opens in Word and Google Docs')}${B('slides','Slides (new presentation)','One slide per heading')}${B('pdf','PDF','Print, then Save as PDF')}${B('html','Web page (.html)','Opens in any browser')}${B('txt','Text (.txt)','Words only')}${x.tabs?`<p class="note">All ${x.tabs.length} tabs go in. Word, PDF and web page put each tab on its own page under its name.</p>`:''}`)}
  else if(kind==='docs'){const n=UI.dsel.ids.length;sheet(`<h2 id="bsT">Save ${n} doc${n>1?'s':''}</h2>${star}${B('docx','Word (.docx)','One file, a page per doc')}`)}
- else if(kind==='char'){const p=C.players.find(x=>x.id===id);if(!p)return;sheet(`<h2 id="bsT">Save ${esc(p.name)}</h2>${star}${B('txt','Text (.txt)','The sheet as plain text')}<p class="note">A .dndungeon character keeps every box, HP, slots and notes. Open it in any campaign to add the character.</p>`)}
+ else if(kind==='char'){const p=C.players.find(x=>x.id===id);if(!p)return;sheet(`<h2 id="bsT">Save ${esc(p.name)}</h2>${star}${B('docx','Word (.docx)','Editable, opens in Word and Google Docs')}${B('html','Web page (.html)','Opens in any browser')}${B('copy','Copy the sheet','Paste it into a Google Doc or anywhere')}${B('txt','Text (.txt)','The sheet as plain text')}<p class="note">A .dndungeon character keeps every box, HP, slots and notes. Open it in any campaign to add the character.</p>`)}
  else if(kind==='camp'){const sec=isSecret(C);sheet(`<h2 id="bsT">Save the whole campaign</h2><p class="note">One .dndungeon file with everything: docs and their tabs, slides, characters, fights, cards, wheels, library, notes and your layout. Open it here or in the downloaded app to pick up where you left off.</p>
   <label class="f">Lock with a code ${sec?'(needed: this campaign is secret)':'(optional)'}<input id="ddgNew" type="password" autocomplete="new-password" placeholder="${sec?'Pick a code':'Leave empty for no lock'}"></label><p class="note">Without the code nobody can open the file, not even you. It shows only the campaign's name and what's inside.</p>
   <button type="button" class="pri" style="width:100%;margin-top:8px" data-a="exp2" data-v="ddg" data-ek="camp">Save .dndungeon file</button>`)}}
@@ -1334,6 +1334,22 @@ function charText(p){const D=docDefaults(p),d=p.doc||{},v=f=>d[f]??D[f],cast=cas
  return [`${p.name}  Hp: ${curHp(p)}/${maxHp(p)}`,`${p.species} ${p.classes.map(c=>c.name+(c.sub?' ('+c.sub+')':'')+' '+c.level).join(' / ')}`,`Armor class ${acOf(p)} · Proficiency +${pbOf(p)}`,AB.map(a=>`${ABN[a]} ${p.scores[a]} (${sg(mod(p.scores[a]))})`).join('  '),'',
   'PROFICIENCIES',v('prof'),'','LANGUAGES',v('lang'),'','GOLD & CURRENCY',v('gold'),'','EQUIPMENT & ITEMS',v('items'),'','RACIAL TRAITS',v('racial'),'','TRAITS',v('traits'),'','CLASS FEATURES',v('features'),'','CHARACTER BACKSTORY',v('backstory'),'',
   ...(cast?['SPELLS',...Object.entries(d.spells||{}).filter(([,t])=>t).map(([k,t])=>(k==='c'||k==='cantrips'?'Cantrips':'Level '+k.replace(/\D/g,''))+': '+t)]:[])].join('\n')}
+// The character sheet in the "D&D format" Google Doc layout, for Word, web page and copy.
+function charHtml(p){const D=docDefaults(p),d=p.doc||{},v=f=>d[f]??D[f],cast=casting(p),sp=d.spells||{},sl=cast?cast.slots:[];
+ const lines=x=>String(x??'').split('\n').map(l=>`<p>${esc(l)}</p>`).join(''),cell=(l,x)=>`<td><p><b>${l}</b></p>${lines(x)}</td>`,box=(l,x)=>`<table><tr>${cell(l,x)}</tr></table>`;
+ const ord=n=>n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH'),lv=[1,2,3,4,5,6,7,8,9].filter(n=>sl[n-1]||sp['l'+n]);
+ const sps=[['CANTRIPS',sp.cantrips],...lv.map(n=>[`${ord(n)} LEVEL (${sl[n-1]||0} SLOTS)`,sp['l'+n]]),['SPELLBOOK',sp.spellbook],['OTHER SPELLS',sp.otherspells]],rows=[];
+ for(let i=0;i<sps.length;i+=3)rows.push('<tr>'+sps.slice(i,i+3).map(([l,x])=>cell(l,x||'')).join('')+'</tr>');
+ return `<h1>${esc(p.name)}  Hp: ${curHp(p)}/${maxHp(p)}</h1>
+<p class="gsm">${esc(p.species)} ${esc(p.classes.map(c=>c.name+(c.sub?' ('+c.sub+')':'')+' '+c.level).join(' / '))}  |  Alignment: ${esc(v('alignment')||'')}  |  Background: ${esc(p.background||'')}</p>
+<h2>Character Overview</h2><table><tr>${cell('PROFICIENCY BONUS',sg(pbOf(p)))}${cell('ARMOR CLASS (AC)',acOf(p))}${cell('SPEED',p.speed||'')}</tr></table>
+<h2>Ability Scores</h2><table><tr>${AB.map(a=>cell(a.toUpperCase(),p.scores[a]+' ('+sg(mod(p.scores[a]))+')')).join('')}</tr></table>
+<h2>Proficiencies &amp; Languages</h2><table><tr><td><p><b>PROFICIENCIES</b></p>${lines(v('prof'))}<p><b>LANGUAGES</b></p>${lines(v('lang'))}</td></tr></table>
+<h2>Items &amp; Gold</h2><table><tr><td><p><b>GOLD &amp; CURRENCY</b></p>${lines(v('gold'))}<p><b>EQUIPMENT &amp; ITEMS</b></p>${lines(v('items'))}</td></tr></table>
+${box('RACIAL TRAITS',v('racial'))}${box('TRAITS',v('traits'))}${(d.extra||[]).map(x=>box(esc(x.title||''),x.text)).join('')}
+${box('CHARACTER BACKSTORY',v('backstory'))}${box('BACKSTORY FOR PAST 10 YEARS',v('past10'))}${box('CLASS FEATURES',v('features'))}
+<h2>Spells &amp; Slots</h2><p>Spellcasting modifier: ${esc(v('spellmod')||(cast?sg(cast.atk):''))}</p><table>${rows.join('')}</table>
+<h2>Character Appearance</h2>${box('APPEARANCE',v('appearance'))}`}
 async function doExport(kind,v,id){if(kind==='deck'||kind==='decks')return slDoExport(kind,v,id);if(kind==='doc'&&v==='slides'){if(await slAct('slFromDoc',id))render();return}
  if(kind==='camp'){const code=($('#ddgNew')?.value||'');if(isSecret(C)&&!code){toast('Pick a code first: this campaign is secret.');return}
   const blob=await ddgMake('campaign',C.name,{campaign:C},code||null);if(await saveFile(fname(C.name)+'.dndungeon',blob))closeSheet();return}
@@ -1348,7 +1364,10 @@ async function doExport(kind,v,id){if(kind==='deck'||kind==='decks')return slDoE
   if(v==='docx'){toast('Building the Word file…');try{return saveFile(fname(nm)+'.docx',await makeDocx(xs.flatMap(x=>docParts(x).map((p,i)=>({heading:(x.title||'Untitled')+(p.heading?' · '+p.heading:''),html:p.html})))))}catch(e){toast('The Word file could not be made.');return}}}
  if(kind==='char'){const p=C.players.find(x=>x.id===id);if(!p)return;
   if(v==='ddg')return saveFile(fname(p.name)+'.dndungeon',await ddgMake('character',p.name,{players:[p]}));
-  if(v==='txt')return saveFile(fname(p.name)+'.txt',new Blob([charText(p)],{type:'text/plain'}))}}
+  if(v==='txt')return saveFile(fname(p.name)+'.txt',new Blob([charText(p)],{type:'text/plain'}));
+  if(v==='docx'){toast('Building the Word file…');try{return saveFile(fname(p.name)+'.docx',await makeDocx([{html:charHtml(p)}]))}catch(e){toast(e.message==='lib'?'The Word builder did not load. Check your connection.':'The Word file could not be made.');return}}
+  if(v==='html')return saveFile(fname(p.name)+'.html',new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(p.name)}</title><style>${PAGE_CSS}</style></head><body>${charHtml(p)}</body></html>`],{type:'text/html'}));
+  if(v==='copy'){const h=charHtml(p),t=charText(p);try{if(window.ClipboardItem&&navigator.clipboard.write)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);else await navigator.clipboard.writeText(t);closeSheet();toast('Sheet copied. Paste it into a Google Doc.')}catch(e){toast('Copying is blocked here. Save it as Word instead.')}return}}}
 document.addEventListener('change',e=>{if(e.target.id==='zoomR')setZoom(+e.target.value/100)},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.ddg!=null&&t.files[0]){const f=t.files[0];t.value='';openDdgFile(f)}},true);
 

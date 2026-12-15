@@ -23,7 +23,7 @@ Docs, slides and fillable PDFs share one Documents section, and a player kit cov
 
 ## What needs Claude
 
-Saving to a Claude account, Google Docs/Slides sync and Claude-hosted file storage only work when the app runs as a Claude artifact.
+Saving to a Claude account and Claude-hosted file storage only work when the app runs as a Claude artifact.
 Everywhere else the campaign is saved in the browser (or in Press Play) on that device, and table sharing uses a direct link between devices (PeerJS), which needs an internet connection.
 
 ## Credits

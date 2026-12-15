@@ -980,7 +980,11 @@ function normSizes(html){if(!/font-size/.test(html||''))return html;const d=docu
  d.querySelectorAll('span[style*="font-size"]').forEach(s=>{if(Math.abs(cssPt(s.style.fontSize)-pt)<.6){s.style.fontSize='';if(!(s.getAttribute('style')||'').trim())s.replaceWith(...s.childNodes)}});return d.innerHTML}
 // Font size for the selected text, from the toolbar. The browser marks the text with <font size=7>, which becomes a span with the size in points.
 let PENDPT=0,LASTSEL=null;
-function fixFont7(ed,pt){ed.querySelectorAll('font[size="7"]').forEach(f=>{const s=document.createElement('span');s.style.fontSize=(pt||PENDPT||18)+'pt';const c=f.getAttribute('color');if(c)s.style.color=c;f.querySelectorAll('[style*="font-size"]').forEach(x=>x.style.fontSize='');s.append(...f.childNodes);f.replaceWith(s)})}
+function fixFont7(ed,pt){const fs=ed.querySelectorAll('font[size="7"]');if(!fs.length)return;
+ // Swapping the <font> for a <span> moves the text, which would knock the cursor out of it: typing would then carry on at the old size. Keep the cursor where it was.
+ const sel=getSelection(),r0=sel.rangeCount?sel.getRangeAt(0):null,pos=r0?[r0.startContainer,r0.startOffset,r0.endContainer,r0.endOffset]:null,swap=new Map();
+ fs.forEach(f=>{const s=document.createElement('span');s.style.fontSize=(pt||PENDPT||18)+'pt';const c=f.getAttribute('color');if(c)s.style.color=c;f.querySelectorAll('[style*="font-size"]').forEach(x=>x.style.fontSize='');s.append(...f.childNodes);f.replaceWith(s);swap.set(f,s)});
+ if(pos&&ed.contains(document.activeElement===ed?ed:document.activeElement)){const fix=n=>swap.get(n)||n;try{const r=document.createRange();r.setStart(fix(pos[0]),pos[1]);r.setEnd(fix(pos[2]),pos[3]);sel.removeAllRanges();sel.addRange(r)}catch(e){}}}
 function applySize(ed,pt){PENDPT=pt;try{document.execCommand('styleWithCSS',false,false)}catch(e){}document.execCommand('fontSize',false,'7');fixFont7(ed,pt)}
 function restoreSel(ed){ed.focus();if(LASTSEL&&LASTSEL.ed===ed&&ed.contains(LASTSEL.r.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(LASTSEL.r)}}
 const SIZES=[8,9,10,11,12,14,16,18,20,24,28,32,36,40,48,60,72,96];

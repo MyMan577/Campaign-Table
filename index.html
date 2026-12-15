@@ -1775,6 +1775,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'expDoc':docFlush();exportMenu('doc',v);return;
  case'expDocs':exportMenu('docs');return;
  case'expChar':exportMenu('char',v);return;
+ case'sheetDoc':UI.sheetDoc=v||null;if(v){UI.char=v}window.scrollTo(0,0);break;
+ case'sheetToDoc':{const p=C.players.find(x=>x.id===v);if(!p)return;const x=makeDoc((p.name||'Character')+' · character sheet',{html:charHtml(p),text:charText(p)});C.docs.unshift(x);UI.dkind='docs';UI.doc=x.id;save();toast('Copied into Docs. This copy no longer follows the character.');window.scrollTo(0,0);break}
+ case'goChar':UI.char=v;UI.ctab='sheet';UI.sec[UI.mode]='chars';window.scrollTo(0,0);break;
  case'expCamp':exportMenu('camp');return;
  case'sbr':rollExpr(v,b.dataset.l||'');return;
  case'recap':{const x=makeDoc('Session recap · '+new Date((C.sess||{}).start||Date.now()).toLocaleDateString(),{html:recapHtml(),text:'Session recap'});C.docs.unshift(x);save();UI.doc=x.id;if(C.layout[UI.mode].includes('docs'))UI.sec[UI.mode]='docs';render();toast('Recap written.');return}
@@ -2760,11 +2763,16 @@ function pdfFitToggle(){const S=PDF&&PDF.sel;if(!S)return;let page;
  pdfOverlay(page);pdfRefocus()}
 
 /* ---------- one Documents section: docs, slides and PDFs ---------- */
-const DKINDS=[['docs','Docs'],['slides','Slides'],['pdf','PDF']];
+const DKINDS=[['docs','Docs'],['slides','Slides'],['pdf','PDF'],['sheets','Character sheets']];
+// Character sheets in Documents: the live sheets (edits save to the character), plus a way to copy one into a normal doc.
+function vCharSheets(){const p=C.players.find(x=>x.id===UI.sheetDoc);
+ if(p)return `<div class="row" style="margin:0 0 10px;gap:6px;flex-wrap:wrap"><button type="button" data-a="sheetDoc" data-v="">← All sheets</button><span class="grow"></span><button type="button" data-a="expChar" data-v="${p.id}">Save or copy</button><button type="button" data-a="sheetToDoc" data-v="${p.id}">Make it a doc</button><button type="button" data-a="goChar" data-v="${p.id}">Open in Characters</button></div>${vSheetDoc(p)}`;
+ return `<h2 class="sect">Character sheets</h2><div class="dgrid">${C.players.map(x=>`<button type="button" class="dcard" data-a="sheetDoc" data-v="${x.id}"><span class="dthumb">${esc(charText(x).slice(0,160))}</span><span>${esc(x.name||'Unnamed')}</span><small>Level ${level(x)} ${esc(x.classes.map(c=>c.name).join(' / '))}${x.player?' · '+esc(x.player):''}</small></button>`).join('')}</div>
+ ${C.players.length?`<p class="note" style="color:var(--woodink)">These are the live sheets: what you change here saves to the character. "Make it a doc" puts a copy in Docs that you can edit freely, share and export like any doc.</p>`:`<div class="ic"><p class="empty">No characters yet. Add them in Characters.</p></div>`}`}
 function hubFix(){['dm','pl'].forEach(s=>{const L=C.layout&&C.layout[s];if(!L)return;const at=L.findIndex(x=>x==='docs'||x==='slides'||x==='pdf');const nl=L.filter(x=>x!=='slides'&&x!=='pdf');if(at>=0&&!nl.includes('docs'))nl.splice(Math.min(at,nl.length),0,'docs');C.layout[s]=nl;const c=UI.sec[s];if(c==='slides'||c==='pdf'){UI.dkind=c;UI.sec[s]='docs'}});
  if(UI.split2==='slides'||UI.split2==='pdf'){UI.dkind=UI.split2;UI.split2='docs'}}
-function vDocHub(){const k=DKINDS.some(x=>x[0]===UI.dkind)?UI.dkind:'docs';let inner=k==='slides'?vSlides():k==='pdf'?(PDF?pdfBar()+vPdf():vPdfList()):vDocs();const list=/^\s*<h2 class="sect">/.test(inner);inner=inner.replace(/^\s*<h2 class="sect">[\s\S]*?<\/h2>/,'');
- return `${list?'<h2 class="sect">Documents</h2>':''}<div class="seg dhub" role="group" aria-label="Kind of document">${DKINDS.map(([v,n])=>`<button type="button" data-a="ktDkind" data-v="${v}" aria-pressed="${k===v}">${n}${v==='docs'?` <span class="tag">${C.docs.filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='slides'?` <span class="tag">${(C.decks||[]).filter(x=>UI.mode==='dm'||x.shared).length}</span>`:` <span class="tag">${pdfFiles().length}</span>`}</button>`).join('')}</div>${inner}`}
+function vDocHub(){const k=DKINDS.some(x=>x[0]===UI.dkind)?UI.dkind:'docs';let inner=k==='slides'?vSlides():k==='pdf'?(PDF?pdfBar()+vPdf():vPdfList()):k==='sheets'?vCharSheets():vDocs();const list=/^\s*<h2 class="sect">/.test(inner);inner=inner.replace(/^\s*<h2 class="sect">[\s\S]*?<\/h2>/,'');
+ return `${list?'<h2 class="sect">Documents</h2>':''}<div class="seg dhub" role="group" aria-label="Kind of document">${DKINDS.map(([v,n])=>`<button type="button" data-a="ktDkind" data-v="${v}" aria-pressed="${k===v}">${n}${v==='docs'?` <span class="tag">${C.docs.filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='slides'?` <span class="tag">${(C.decks||[]).filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='sheets'?` <span class="tag">${C.players.length}</span>`:` <span class="tag">${pdfFiles().length}</span>`}</button>`).join('')}</div>${inner}`}
 
 /* ---------- saved PDFs: kept in the campaign like docs and slides; edits save as you go ---------- */
 // The original file stays untouched in the library. What you type, add and resize is kept with it and laid back on top when it opens.

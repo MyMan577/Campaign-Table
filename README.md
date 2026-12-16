@@ -5,6 +5,7 @@ A master switch flips between a DM side and a player side; every section can liv
 
 Tracks combat, party, punishment points, tarot cards, prize wheels, monsters, items, character sheets, dice and rules lookups.
 Docs, slides and fillable PDFs share one Documents section, and a player kit covers turns, health, rests, coin and a party journal.
+Split screen shows any two sections side by side, and "Another document" puts a second doc, PDF, character sheet or slides beside the one already open.
 
 ## Use it
 

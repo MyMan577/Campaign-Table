@@ -114,6 +114,12 @@ body.splitmode main{padding-bottom:0}body.splitmode .fab{bottom:calc(140px + env
 .wheelbox{max-width:440px;filter:drop-shadow(0 5px 0 rgba(0,0,0,.25))}#wheelC{display:block;border-radius:50%;cursor:pointer;will-change:transform;touch-action:manipulation}.whub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:21%;aspect-ratio:1;min-height:0;border-radius:50%;background:#f7ebd3;color:#b3302a;font-weight:900;letter-spacing:.04em;border:4px solid #3d2614;box-shadow:0 2px 0 rgba(0,0,0,.3);z-index:2;padding:0;font-size:clamp(12px,3.6vw,18px)}.whub:disabled{opacity:1;color:#9a8f80}.pointer{transform-origin:50% 0;z-index:3}.pointer.flick{animation:wflick .14s ease-out}@keyframes wflick{40%{transform:translateX(-50%) rotate(-24deg)}}.wchk{gap:8px;margin:6px 0;font-size:15px;align-items:center;flex-wrap:nowrap}.wchk input{width:22px;min-height:22px;flex:none}.whist{margin:0;padding-left:22px}.whist li{margin:3px 0}.wwin{position:fixed;inset:0;z-index:92;display:grid;place-items:center;background:rgba(20,10,30,.5);padding:16px;animation:rf-in .2s}.wwin-card{position:relative;z-index:1;background:var(--card);color:var(--ink);border-radius:22px;padding:20px 22px;text-align:center;max-width:min(92vw,520px);border:3px solid var(--act);box-shadow:0 18px 40px rgba(0,0,0,.45);animation:rf-pop .35s cubic-bezier(.2,1.6,.4,1)}.wwin-name{font:800 clamp(30px,8vw,54px)/1.1 Alegreya,Georgia,serif;color:var(--act);overflow-wrap:anywhere}.wconf{position:fixed;inset:0;pointer-events:none;overflow:hidden}.wconf i{position:absolute;top:-14px;left:var(--x);width:9px;height:14px;border-radius:2px;animation:wfall var(--d) var(--w) linear forwards}@keyframes wfall{to{transform:translateY(112vh) rotate(var(--r))}}@media (prefers-reduced-motion:reduce){.pointer.flick,.wconf i{animation:none}}
 </style>
 <style id="splitfit">
+/* the second-document side */
+.d2pg{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 10px rgba(0,0,0,.2);max-width:100%}.d2pg canvas{width:100%;height:100%;display:block}
+.d2f{position:absolute;margin:0;padding:0 2px;color:#000;font-family:Helvetica,Arial,sans-serif;line-height:1.1;white-space:pre-wrap;overflow:hidden;pointer-events:none}
+.d2pg .pa-text{font-family:Helvetica,Arial,sans-serif;color:#000;line-height:1;white-space:pre}
+.sp-b .sp-doc{padding:clamp(14px,4cqw,44px);min-height:100%;box-shadow:none}.sp-b .gtabs{margin:0 0 6px}.sp-b .gtabs button{color:inherit}
+.d2k{margin-bottom:8px}.d2notes{color:var(--woodink);white-space:pre-wrap}.d2bes{flex:none}
 /* Split screen: each pane is its own size container, so layouts and text sizes inside follow the pane, not the whole screen */
 .sp-a,.sp-b{container:sp/inline-size}
 .sp-a,.sp-b{overflow-wrap:break-word}.sp-a :is(h1,h2,h3,h4,.sect,.gtitle,.gh,.dtitle,.big),.sp-b :is(h1,h2,h3,h4,.sect,.gtitle,.gh,.dtitle,.big){overflow-wrap:anywhere;hyphens:auto}
@@ -463,7 +469,7 @@ const IC={
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.page}</svg>`;
 const SECT={feed:'Table',map:'Map',share:'Share',kit:'Player kit',pdf:'PDF editor',docs:'Documents',slides:'Slides',combat:'Combat',party:'Party',chars:'Characters',tarot:'Tarot',wheels:'Wheels',library:'Library',lookup:'Lookup',notes:'Notes',treasury:'Treasury',settings:'Settings'};
 const DEF_LAYOUT={dm:['combat','party','docs','chars','kit','wheels','library','notes','lookup','treasury','settings'],pl:['chars','kit','docs','library','lookup','treasury','notes','settings']};
-const secName=id=>SECT[id]||C.pages.find(p=>p.id===id)?.name||'Page';
+const secName=id=>id==='doc2'?'Another document':SECT[id]||C.pages.find(p=>p.id===id)?.name||'Page';
 
 let R=null,SECRET=null,C=null,META={active:null,list:[]};
 const BLANK=()=>({name:'My campaign',tagline:'',players:[],monsters:[],items:[],cards:[],effects:[],house:[],wheels:[{id:'w1',name:'Prize wheel',entries:['Gold','A potion','A mystery item','Nothing!']}],artifacts:[],party:{gp:0,pp:0,chips:0},here:'',log:[],npcs:[],pages:[],combat:{round:1,turn:0,title:'First fight',list:[]},dome:false,nextId:1000,layout:clone(DEF_LAYOUT),docs:[],docsV:1,decks:[],slidesV:1,files:[],libV:1});
@@ -577,7 +583,7 @@ function render(){if(!R||!C)return;try{hubFix()}catch(e){}try{slFlush()}catch(e)
  const vis=L.length<=5?L:[...L.slice(0,4)];const inMore=!vis.includes(cur)&&L.length>5;
  $('#bnav').innerHTML=vis.map(id=>`<button type="button" data-a="sec" data-v="${id}" ${id===cur?'aria-current="page"':''}>${icon(SECT[id]?id:'page')}<span>${esc(secName(id))}</span></button>`).join('')+(L.length>5?`<button type="button" data-a="more" ${inMore?'aria-current="page"':''}>${icon('more')}<span>${inMore?esc(secName(cur)):'More'}</span></button>`:'');
  const V0={feed:vFeed,map:vMap,share:vShare,kit:vKit,slides:vDocHub,docs:vDocHub,combat:vCombat,party:vParty,chars:vChars,tarot:vTarot,wheels:vWheels,library:vLibrary,lookup:vLookup,notes:vNotes,treasury:vTreasury,settings:vSettings}[cur];
- const st=needStory(),sp2=UI.split2&&UI.split2!==cur&&(dm||L.includes(UI.split2))&&(SECT[UI.split2]||C.pages.some(p=>p.id===UI.split2))?UI.split2:null;const _vs=viewSnap(cur);$('#view').innerHTML=BOOTING?`<div class="pane" style="padding:28px 16px;text-align:center;margin-top:20px"><p style="margin:0;font-size:1.1em">Opening your campaign…</p><p class="mute" style="margin:6px 0 0">Connecting to your account.</p></div>`:st?vStart():sp2?splitView(cur,sp2):viewOf(cur,false);try{viewRestore(_vs,cur)}catch(e){}document.body.classList.toggle('splitmode',!st&&(!!sp2||cur==='combat'));if((cur==='pdf'||sp2==='pdf'||((cur==='docs'||sp2==='docs')&&UI.dkind==='pdf'))&&PDF){pdfDraw().then(pdfDrawn,pdfDrawn)}$('#splitBtn').setAttribute('aria-pressed',!!sp2);if(cur==='wheels'||UI.split2==='wheels')drawWheel();autoGrow($('#view'));markSel();keepUI();playFx();document.body.dataset.mode=UI.mode;try{if((TB()?TB().code:null)!==TCODE)tbConnect();tbBadge()}catch(e){}if(!dm)document.querySelectorAll('#view .dmo,#view [data-dm]').forEach(n=>n.remove());try{smartDocs()}catch(e){}try{mpHook()}catch(e){}try{slAfter()}catch(e){}try{if($('#lbDrop'))libFill()}catch(e){}tableRefresh();document.querySelectorAll('.gtabs [aria-selected=true]').forEach(n=>{const g=n.parentNode;g.scrollLeft=n.offsetLeft-g.offsetLeft-(g.clientWidth-n.offsetWidth)/2})}
+ const st=needStory(),sp2=UI.split2&&UI.split2!==cur&&(UI.split2==='doc2'||(dm||L.includes(UI.split2))&&(SECT[UI.split2]||C.pages.some(p=>p.id===UI.split2)))?UI.split2:null;const _vs=viewSnap(cur);$('#view').innerHTML=BOOTING?`<div class="pane" style="padding:28px 16px;text-align:center;margin-top:20px"><p style="margin:0;font-size:1.1em">Opening your campaign…</p><p class="mute" style="margin:6px 0 0">Connecting to your account.</p></div>`:st?vStart():sp2?splitView(cur,sp2):viewOf(cur,false);try{viewRestore(_vs,cur)}catch(e){}document.body.classList.toggle('splitmode',!st&&!!sp2);if(!st&&sp2==='doc2'&&d2S().k==='pdf')d2Pdf();if((cur==='pdf'||sp2==='pdf'||((cur==='docs'||sp2==='docs')&&UI.dkind==='pdf'))&&PDF){pdfDraw().then(pdfDrawn,pdfDrawn)}$('#splitBtn').setAttribute('aria-pressed',!!sp2);if(cur==='wheels'||UI.split2==='wheels')drawWheel();autoGrow($('#view'));markSel();keepUI();playFx();document.body.dataset.mode=UI.mode;try{if((TB()?TB().code:null)!==TCODE)tbConnect();tbBadge()}catch(e){}if(!dm)document.querySelectorAll('#view .dmo,#view [data-dm]').forEach(n=>n.remove());try{smartDocs()}catch(e){}try{mpHook()}catch(e){}try{slAfter()}catch(e){}try{if($('#lbDrop'))libFill()}catch(e){}tableRefresh();document.querySelectorAll('.gtabs [aria-selected=true]').forEach(n=>{const g=n.parentNode;g.scrollLeft=n.offsetLeft-g.offsetLeft-(g.clientWidth-n.offsetWidth)/2})}
 // a sheet opened by a tap: focus its first field only once that tap is fully over, or Android's late tap on the backdrop drops the keyboard again
 let LASTUP=0,SHEETAT=0;document.addEventListener('pointerup',()=>{LASTUP=Date.now()},true);document.addEventListener('pointerdown',()=>{LASTUP=Date.now()},true);
 function sheet(html){$('#toast').hidden=true;$('#bsBody').innerHTML=html;$('#scrim').hidden=false;SHEETAT=Date.now();const f=$('#bsBody').querySelector('button,input,select'),go=()=>{if(f&&f.isConnected&&!$('#scrim').hidden&&!($('#bsBody').contains(document.activeElement)&&document.activeElement!==document.body&&document.activeElement!==f))f.focus()};if(Date.now()-LASTUP<450){if(f&&f.tagName==='BUTTON')f.focus({preventScroll:true});setTimeout(go,450)}else go()}
@@ -1165,20 +1171,14 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
 
 /* ---------- first open: your campaign before anything else ---------- */
 const needStory=()=>UI.mode==='dm'&&!C.storyDone&&!C.docs.some(d=>(d.text||'').trim());
-function vStart(){return `<h2 class="sect">First, your campaign</h2><div class="pane" style="padding:14px"><p style="margin-top:0">Paste your campaign doc here, or load the file. It becomes your story, shown beside every fight. Copy from Google Docs (select all, copy) or download it as Word.</p>
+function vStart(){return `<h2 class="sect">First, your campaign</h2><div class="pane" style="padding:14px"><p style="margin-top:0">Paste your campaign doc here, or load the file. It becomes your story in Documents, ready to show beside a fight with Story beside. Copy from Google Docs (select all, copy) or download it as Word.</p>
  <div class="gwrap" style="margin:0 0 12px"><div class="gpage gdoc pastebox" id="startPaste" contenteditable="true" aria-label="Paste your campaign here" style="min-height:220px;max-height:calc(50vh / var(--z,1));overflow:auto"><p style="color:#888">Paste your campaign here…</p></div></div>
  <div class="row"><button type="button" class="pri grow" data-a="useStory">Use this</button>${fileBtn('story','Load a file')}</div><p class="note">${FILE_NOTE}</p>
  <label class="filebtn" style="display:block;text-align:center;margin:0 0 10px"><input type="file" accept=".dndungeon" data-ddg="1">Open a .dndungeon file</label><div class="row"><button type="button" class="grow" data-a="blankStory">Start a blank story</button><button type="button" class="grow ghost" data-a="skipStory">Skip for now</button></div></div>`}
-function useStory(html,text,title,tabs){const x=makeDoc(title||'Campaign story',{html,text,tabs});C.docs.unshift(x);C.storyDone=true;C.storyDoc=x.id;UI.sec.dm='combat';UI.pane='fight';save();render();toast('Your story is beside the fight now.')}
+function useStory(html,text,title,tabs){const x=makeDoc(title||'Campaign story',{html,text,tabs});C.docs.unshift(x);C.storyDone=true;C.storyDoc=x.id;UI.sec.dm='combat';UI.pane='fight';save();render();toast('Your story is in Documents. In Combat, tap Story beside to show it next to the fight.')}
 
-/* ---------- combat: story and fight side by side, plus spells ---------- */
-function vCombat(){const docs=C.docs.filter(d=>(d.text||d.html||'').trim()),sd=docs.find(d=>d.id===C.storyDoc)||docs[0],tab=UI.pane||'fight',full=UI.full||'';
- const story=sd?`<div class="sp-head"><select data-a2="storyDoc" aria-label="Which doc">${docs.map(d=>`<option value="${d.id}" ${d===sd?'selected':''}>${esc(d.title||'Untitled')}</option>`).join('')}</select><button type="button" class="sm" data-a="editStory" data-v="${sd.id}">Edit</button></div>${tabStrip(sd,false)}<div class="gpage gdoc sp-doc" data-sd="${sd.id}">${sanitize(bodyOf(sd)||'')}</div>`
-  :`<div class="sp-empty"><p>Your story shows here during fights.</p><div class="row" style="justify-content:center"><button type="button" class="pri" data-a="pasteStory">Paste your campaign</button>${fileBtn('story')}</div></div>`;
- return `<div class="split ${full?'full-'+full:''}" id="split" style="--top:${UI.splitTop||44}%"><section class="sp-a" aria-label="Story">${story}</section>
- <div class="sp-h" role="separator" aria-label="Drag to resize" tabindex="0"><button type="button" class="sm ghost" data-a="full" data-v="a" aria-label="Story full screen">${full==='a'?'▼':'▲'}</button><span class="grip"></span><button type="button" class="sm ghost" data-a="full" data-v="b" aria-label="Fight full screen">${full==='b'?'▲':'▼'}</button></div>
- <section class="sp-b" aria-label="Fight and spells"><div class="seg" role="group" aria-label="Show"><button type="button" data-a="pane" data-v="fight" aria-pressed="${tab==='fight'}">Fight</button><button type="button" data-a="pane" data-v="spells" aria-pressed="${tab==='spells'}">Spells</button><button type="button" data-a="pane" data-v="setup" aria-pressed="${tab==='setup'}">Set up</button></div>
- ${tab==='spells'?spellsPane():tab==='setup'?setupPane():fightPane()}</section></div>`}
+/* ---------- combat: the fight, spells and set-up. The story can sit beside it with split screen, but only when asked for. ---------- */
+function vCombat(){return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 class="sect" style="margin:0">Combat</h2>${UI.split2?'':`<button type="button" class="sm" data-a="d2Story" title="Show your story or another document beside the fight">📖 Story beside</button>`}</div>${vCombatInner()}`}
 function fightPane(){const cb=C.combat,L=order(),cur=L[cb.turn%Math.max(1,L.length)];
  const card=e=>{const I=info(e),pct=Math.max(0,Math.min(100,I.hp/I.max*100)),m=I.m,ex=UI.exp[e.id],dO=m?(UI.mode==='dm'?m:null):I.p;
   return `<div class="ic ${e===cur?'now':''} ${I.hp<=0?'down':''}" data-sel="e:${e.id}"><div class="top"><div class="tok"><input type="number" inputmode="numeric" aria-label="Initiative for ${esc(e.name)}" data-k="e:${e.id}:init" value="${e.init??''}" placeholder="–"></div>
@@ -1217,8 +1217,8 @@ document.addEventListener('pointerup',()=>{drag=null});
 document.addEventListener('keydown',e=>{if(!e.target.classList?.contains('sp-h'))return;if(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key)){UI.splitTop=Math.max(15,Math.min(85,(UI.splitTop||44)+(/Up|Left/.test(e.key)?-5:5)));$('#split').style.setProperty('--top',UI.splitTop+'%');e.preventDefault()}});
 
 /* ---------- split screen: any two sections ---------- */
-const SECTS_ALL=()=>UI.mode==='dm'?[...Object.keys(SECT).filter(k=>k!=='settings'&&k!=='slides'&&k!=='pdf'),...C.pages.map(p=>p.id)]:C.layout.pl.filter(k=>k!=='settings');
-function viewOf(id,inSplit){if(id==='combat')return UI.mode!=='dm'?vFightPl():inSplit?vCombatInner():vCombat();const V={feed:vFeed,map:vMap,share:vShare,kit:vKit,slides:vDocHub,docs:vDocHub,party:vParty,chars:vChars,tarot:vTarot,wheels:vWheels,library:vLibrary,lookup:vLookup,notes:vNotes,treasury:vTreasury,settings:vSettings,pdf:vDocHub}[id];return V?V():vPage(id)}
+const SECTS_ALL=()=>['doc2',...(UI.mode==='dm'?[...Object.keys(SECT).filter(k=>k!=='settings'&&k!=='slides'&&k!=='pdf'),...C.pages.map(p=>p.id)]:C.layout.pl.filter(k=>k!=='settings'))];
+function viewOf(id,inSplit){if(id==='combat')return UI.mode!=='dm'?vFightPl():inSplit?vCombatInner():vCombat();const V={doc2:vDoc2,feed:vFeed,map:vMap,share:vShare,kit:vKit,slides:vDocHub,docs:vDocHub,party:vParty,chars:vChars,tarot:vTarot,wheels:vWheels,library:vLibrary,lookup:vLookup,notes:vNotes,treasury:vTreasury,settings:vSettings,pdf:vDocHub}[id];return V?V():vPage(id)}
 function vCombatInner(){const tab=UI.pane||'fight';return `<div class="seg" role="group" aria-label="Show"><button type="button" data-a="pane" data-v="fight" aria-pressed="${tab==='fight'}">Fight</button><button type="button" data-a="pane" data-v="spells" aria-pressed="${tab==='spells'}">Spells</button><button type="button" data-a="pane" data-v="setup" aria-pressed="${tab==='setup'}">Set up</button></div>${tab==='spells'?spellsPane():tab==='setup'?setupPane():fightPane()}`}
 function splitView(a,b){const full=UI.full||'';
  return `<div class="split ${full?'full-'+full:''}" id="split" style="--top:${UI.splitTop||50}%"><section class="sp-a" aria-label="${esc(secName(a))}">${viewOf(a,true)}</section>
@@ -1227,6 +1227,70 @@ function splitView(a,b){const full=UI.full||'';
 function splitPicker(){const cur=UI.sec[UI.mode];sheet(`<h2 id="bsT">Split screen</h2><p class="note">Show ${esc(secName(cur))} with another section. Side by side on a wide screen, one above the other on a phone. Drag the bar between them to resize.</p>
  ${SECTS_ALL().filter(x=>x!==cur).map(id=>`<button type="button" class="ghost" style="width:100%;display:flex;gap:12px;justify-content:flex-start" data-a="splitWith" data-v="${id}">${icon(SECT[id]?id:'page')}${esc(secName(id))}</button>`).join('')}
  ${UI.split2?'<button type="button" class="bad" style="width:100%;margin-top:6px" data-a="unsplit">Turn split screen off</button>':''}`)}
+/* ---------- a second document beside the first ---------- */
+// Split screen's "doc2" side holds its own doc, slides, saved PDF or character sheet, so two can be open at once: one in Documents, one here.
+const D2K=[['docs','Docs'],['slides','Slides'],['pdf','PDF'],['sheets','Sheets']];
+const d2S=()=>UI.d2||(UI.d2={k:'docs',id:null,ti:null,si:null});
+function d2List(k){const dm=UI.mode==='dm';return k==='slides'?(C.decks||[]).filter(x=>dm||x.shared).map(x=>({id:x.id,n:x.title||'Untitled presentation'})):k==='pdf'?pdfFiles().map(f=>({id:f.id,n:f.name.replace(/\.pdf$/i,'')})):k==='sheets'?C.players.map(p=>({id:p.id,n:p.name||'Unnamed'})):C.docs.filter(x=>dm||x.shared).map(x=>({id:x.id,n:x.title||'Untitled document'}))}
+function d2Thumb(k,id){if(k==='slides'){const d=C.decks.find(x=>x.id===id),f=d&&(UI.mode==='dm'?d.slides:d.slides.filter(s=>!s.skip))[0];return `<span class="dthumb slt">${f?slideHtml(d,f,'thumb'):''}</span>`}
+ if(k==='pdf')return `<span class="dthumb" style="display:grid;place-items:center;padding:0">${FS.th&&FS.th[id]?`<img alt="" src="${FS.th[id]}" style="width:100%;height:100%;object-fit:cover">`:'<span style="font-size:44px">📄</span>'}</span>`;
+ if(k==='sheets'){const p=C.players.find(x=>x.id===id);return `<span class="dthumb">${esc(p?charText(p).slice(0,160):'')}</span>`}
+ const x=C.docs.find(d=>d.id===id);return `<span class="dthumb">${esc((x&&x.text||'').slice(0,160))}</span>`}
+function vDoc2(){const S=d2S(),L=d2List(S.k),it=L.find(x=>x.id===S.id),dm=UI.mode==='dm';
+ let out=`<div class="seg d2k" role="group" aria-label="Kind of document">${D2K.map(([v,n])=>`<button type="button" data-a="d2Kind" data-v="${v}" aria-pressed="${S.k===v}">${n}</button>`).join('')}</div>`;
+ if(L.length)out+=`<div class="row" style="margin:0 0 8px;gap:6px"><select class="grow" data-a2="d2id" aria-label="Which one"><option value="">Choose…</option>${L.map(x=>`<option value="${x.id}" ${x.id===S.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>${it?`<button type="button" class="sm" data-a="d2Main" title="Open it in Documents on the other side">${S.k==='sheets'||!dm?'Open there':'Edit there'}</button>`:''}</div>`;
+ if(!it)return out+(L.length?`<div class="dgrid">${L.map(x=>`<button type="button" class="dcard" data-a="d2Open" data-v="${x.id}">${d2Thumb(S.k,x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div>`
+  :`<div class="ic"><p class="empty">${S.k==='slides'?'No presentations':S.k==='pdf'?'No PDFs':S.k==='sheets'?'No characters':'No docs'} ${dm?'yet.':'shared yet.'}</p></div>`);
+ if(S.k==='docs'){const x=C.docs.find(d=>d.id===it.id),T=x.tabs||[],t=T.find(q=>q.id===S.ti)||curTab(x);
+  return out+(T.length>1?`<div class="gtabs" role="tablist" aria-label="Document tabs">${T.map(q=>`<button type="button" role="tab" data-a="d2Tab" data-v="${q.id}" aria-selected="${q===t}">${esc(q.title||'Untitled tab')}</button>`).join('')}</div>`:'')+`<div class="gpage gdoc sp-doc d2doc">${sanitize((t?t.html:x.html)||'')}</div>`}
+ if(S.k==='slides'){const d=C.decks.find(q=>q.id===it.id),V=dm?d.slides:d.slides.filter(q=>!q.skip),s=V.find(q=>q.id===S.si)||V[0];if(!s)return out+'<div class="ic"><p class="empty">Nothing to show yet.</p></div>';const i=V.indexOf(s);
+  return out+`<div class="slstage"><div class="d2sl">${slideHtml(d,s,'view')}</div></div><div class="slmeta"><span>Slide ${i+1} of ${V.length}</span><span><button type="button" class="sm" data-a="d2Step" data-v="-1" ${i?'':'disabled'} aria-label="Previous slide">‹</button> <button type="button" class="sm" data-a="d2Step" data-v="1" ${i<V.length-1?'':'disabled'} aria-label="Next slide">›</button></span></div>${dm&&s.notes?`<p class="note d2notes">${esc(s.notes)}</p>`:''}`}
+ if(S.k==='sheets')return out+vSheetDoc(C.players.find(p=>p.id===it.id));
+ return out+`<div class="pdfwrap" id="d2Pages"><p class="tag" style="color:var(--woodink)">Drawing pages…</p></div><p class="tag" style="color:var(--woodink)">To fill it in, use ${dm?'Edit':'Open'} there.</p>`}
+async function d2Act(a,v){const S=d2S();
+ switch(a){
+ case'd2Kind':if(S.k!==v){S.k=v;S.id=null;S.ti=null;S.si=null}return true;
+ case'd2Open':S.id=v;S.ti=null;S.si=null;return true;
+ case'd2Tab':S.ti=v;return true;
+ case'd2Step':{const d=C.decks.find(q=>q.id===S.id);if(!d)return;const V=UI.mode==='dm'?d.slides:d.slides.filter(q=>!q.skip),i=Math.max(0,V.findIndex(q=>q.id===S.si)),n=V[i+ +v];if(n)S.si=n.id;return true}
+ case'd2Main':{const L=C.layout[UI.mode];if(!L.includes('docs')){if(UI.mode!=='dm'){toast('Documents is not on the player side.');return}L.push('docs')}
+  const was=UI.sec[UI.mode];UI.sec[UI.mode]='docs';UI.dkind=S.k;if(was==='docs'||UI.split2==='docs')UI.split2='doc2';
+  if(S.k==='docs'){UI.doc=S.id;const x=C.docs.find(d=>d.id===S.id);if(x&&S.ti&&(x.tabs||[]).some(q=>q.id===S.ti))x.ti=S.ti}
+  else if(S.k==='slides'){UI.deck=S.id;UI.slBox=null;const d=C.decks.find(q=>q.id===S.id);if(d&&S.si)d.si=S.si}
+  else if(S.k==='sheets'){UI.sheetDoc=S.id;UI.char=S.id}
+  else if(S.k==='pdf'){const f=(C.files||[]).find(x=>x.id===S.id);render();if(f)await pdfOpenSaved(f);return}
+  return true}
+ case'd2Beside':{const k=DKINDS.some(x=>x[0]===UI.dkind)?UI.dkind:'docs';UI.d2={k,id:null,ti:null,si:null};UI.split2='doc2';UI.full='';UI.splitTop=50;return true}
+ case'd2Story':{const docs=C.docs.filter(d=>(d.text||d.html||'').trim()),sd=docs.find(d=>d.id===C.storyDoc)||docs[0];UI.d2={k:'docs',id:sd?sd.id:null,ti:null,si:null};UI.split2='doc2';UI.full='';UI.splitTop=50;return true}
+ }}
+// The PDF on this side is drawn once and kept, so redraws of the page just put the same pages back.
+let PD2=null,PD2run=0;
+async function d2Pdf(){const box=$('#d2Pages'),S=d2S();if(!box||S.k!=='pdf')return;const f=(C.files||[]).find(x=>x.id===S.id);if(!f)return;
+ const W=Math.round(Math.min(box.clientWidth||360,900)),stamp=f.id+'|'+W+'|'+(f.edAt||0);
+ if(PD2&&PD2.stamp===stamp&&PD2.node){box.replaceChildren(PD2.node);return}
+ if(PD2&&PD2.busy===stamp)return;const run=++PD2run;const fail=m=>{const b=$('#d2Pages');if(b&&run===PD2run)b.innerHTML=`<p class="tag" style="color:var(--woodink)">${m}</p>`};
+ try{let P=PD2&&PD2.fid===f.id&&PD2.doc?PD2:null;
+  if(!P){try{await loadLib('pdfw');await loadLib('pdf')}catch(e){return fail('The PDF reader did not load. Check your connection.')}
+   const blob=await fileBlob(f);if(!blob)return fail(f.asset?'The PDF could not be fetched. Check your connection.':'This PDF is saved on another device.');
+   const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;P={fid:f.id,doc,pages:[],fields:[]};
+   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1});P.pages.push({w:vp.width,h:vp.height});
+    (await pg.getAnnotations()).filter(a=>a.subtype==='Widget'&&a.fieldName&&!a.pushButton).forEach(a=>P.fields.push({page:i-1,name:a.fieldName,rect:a.rect,check:a.fieldType==='Btn',radio:!!a.radioButton,on:a.exportValue||a.buttonValue||'Yes',val:a.fieldValue}))}}
+  if(run!==PD2run)return;PD2=Object.assign(P,{busy:stamp,stamp:null,node:null});
+  const node=document.createElement('div');node.className='pdfwrap';node.style.display='contents';const dpr=Math.min(2,window.devicePixelRatio||1),E=f.ed||{},vals=E.vals||{};
+  for(let i=0;i<P.pages.length;i++){const pg=await P.doc.getPage(i+1),s=W/P.pages[i].w,H=P.pages[i].h,vp=pg.getViewport({scale:s*dpr});
+   const wrap=document.createElement('div');wrap.className='d2pg';wrap.style.width=W+'px';wrap.style.height=(H*s)+'px';const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;wrap.appendChild(cv);
+   await pg.render({canvasContext:cv.getContext('2d'),viewport:vp,annotationMode:0}).promise;if(run!==PD2run)return;
+   const pos=(x1,y1,x2,y2)=>`left:${Math.min(x1,x2)*s}px;top:${(H-Math.max(y1,y2))*s}px;width:${Math.abs(x2-x1)*s}px;height:${Math.abs(y2-y1)*s}px`;
+   P.fields.filter(q=>q.page===i).forEach(q=>{let v=q.name in vals?vals[q.name]:q.val;const[x1,y1,x2,y2]=q.rect,h=Math.abs(y2-y1)*s;
+    if(q.check){v=q.radio?v===q.on:(v&&v!=='Off');if(!v)return;v='✓'}if(v==null||v===''||v===false)return;
+    const el=document.createElement('div');el.className='d2f';el.setAttribute('style',pos(x1,y1,x2,y2)+`;font-size:${(E.fsize||{})[q.name]?E.fsize[q.name]*s:Math.max(7,Math.min(16,h*.7))}px`);el.textContent=String(v);wrap.appendChild(el)});
+   (E.adds||[]).filter(a=>a.page===i).forEach(a=>{const el=document.createElement('div');el.className='pa pa-'+a.type;
+    if(a.type==='text'){el.setAttribute('style',`left:${a.x*s}px;top:${(H-a.y)*s}px;font-size:${(a.size||12)*s}px${a.fit?`;width:${a.w*s}px;height:${a.h*s}px;white-space:pre-wrap;overflow:hidden`:''}`);el.textContent=a.text||''}
+    else el.setAttribute('style',pos(a.x,a.y,a.x+a.w,a.y+a.h)+';outline:0');wrap.appendChild(el)});
+   node.appendChild(wrap)}
+  PD2.node=node;PD2.stamp=stamp;PD2.busy=null;const b=$('#d2Pages');if(b)b.replaceChildren(node)}
+ catch(e){if(PD2)PD2.busy=null;fail('That PDF could not be shown here.')}}
+
 
 /* ---------- PDF editor ---------- */
 const PDFLIB='lib/pdf-lib.min.js';LIBS.pdflib=PDFLIB;
@@ -1705,6 +1769,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='dWho'){UI.dice.who=t.value;diceSheet();return}
  if(t.dataset.a2==='storyDoc'){C.storyDoc=t.value;save();render();return}
  if(t.dataset.a2==='split2'){UI.split2=t.value;render();return}
+ if(t.dataset.a2==='d2id'){const S=d2S();S.id=t.value||null;S.ti=null;S.si=null;render();return}
  if(t.dataset.a2==='cond'&&t.value){const en=C.combat.list.find(x=>x.id===t.dataset.id),I=info(en),arr=en.kind==='pc'&&I.p?I.p.conds:en.conds;if(condImm(I.m||I.p,t.value)){toast(esc(en.name)+' is immune to '+esc(t.value)+'.');t.value='';return}if(!arr.includes(t.value))arr.push(t.value);save();render();return}
  const P=C.players.find(x=>x.id===UI.char);
  if(t.dataset.a2==='pcond'&&t.value){if(condImm(P,t.value)){toast(esc(P.name)+' is immune to '+esc(t.value)+'.');t.value='';return}P.conds.push(t.value);save();render();return}
@@ -1726,6 +1791,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(/^lb[A-Z]/.test(a)){if(await lbAct(a,v,b))render();return}
  if(/^(dx|wh)[A-Z]/.test(a)){const r=a[0]==='d'?await dxAct(a,v,b):await whAct(a,v,b);if(r)render();return}
  if(/^sl[A-Z]/.test(a)){if(await slAct(a,v,b))render();return}
+ if(/^d2[A-Z]/.test(a)){if(await d2Act(a,v,b))render();return}
  if(/^kt[A-Z]/.test(a)){if(await ktAct(a,v,b))render();return}
  if(/^tb[A-Z]/.test(a)){if(await tbAct(a,v,b))render();return}
  if(/^mp[A-Z]/.test(a)){if(await mpAct(a,v,b))render();return}
@@ -2686,7 +2752,7 @@ function vCharSheets(){const p=C.players.find(x=>x.id===UI.sheetDoc);
 function hubFix(){['dm','pl'].forEach(s=>{const L=C.layout&&C.layout[s];if(!L)return;const at=L.findIndex(x=>x==='docs'||x==='slides'||x==='pdf');const nl=L.filter(x=>x!=='slides'&&x!=='pdf');if(at>=0&&!nl.includes('docs'))nl.splice(Math.min(at,nl.length),0,'docs');C.layout[s]=nl;const c=UI.sec[s];if(c==='slides'||c==='pdf'){UI.dkind=c;UI.sec[s]='docs'}});
  if(UI.split2==='slides'||UI.split2==='pdf'){UI.dkind=UI.split2;UI.split2='docs'}}
 function vDocHub(){const k=DKINDS.some(x=>x[0]===UI.dkind)?UI.dkind:'docs';let inner=k==='slides'?vSlides():k==='pdf'?(PDF?pdfBar()+vPdf():vPdfList()):k==='sheets'?vCharSheets():vDocs();const list=/^\s*<h2 class="sect">/.test(inner);inner=inner.replace(/^\s*<h2 class="sect">[\s\S]*?<\/h2>/,'');
- return `${list?'<h2 class="sect">Documents</h2>':''}<div class="seg dhub" role="group" aria-label="Kind of document">${DKINDS.map(([v,n])=>`<button type="button" data-a="ktDkind" data-v="${v}" aria-pressed="${k===v}">${n}${v==='docs'?` <span class="tag">${C.docs.filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='slides'?` <span class="tag">${(C.decks||[]).filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='sheets'?` <span class="tag">${C.players.length}</span>`:` <span class="tag">${pdfFiles().length}</span>`}</button>`).join('')}</div>${inner}`}
+ return `${list?'<h2 class="sect">Documents</h2>':''}<div class="seg dhub" role="group" aria-label="Kind of document">${UI.split2?'':`<button type="button" class="d2bes" data-a="d2Beside" title="Open another doc, PDF, sheet or slides beside this one" aria-label="Open another document beside this one">⧉ Beside</button>`}${DKINDS.map(([v,n])=>`<button type="button" data-a="ktDkind" data-v="${v}" aria-pressed="${k===v}">${n}${v==='docs'?` <span class="tag">${C.docs.filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='slides'?` <span class="tag">${(C.decks||[]).filter(x=>UI.mode==='dm'||x.shared).length}</span>`:v==='sheets'?` <span class="tag">${C.players.length}</span>`:` <span class="tag">${pdfFiles().length}</span>`}</button>`).join('')}</div>${inner}`}
 
 /* ---------- saved PDFs: kept in the campaign like docs and slides; edits save as you go ---------- */
 // The original file stays untouched in the library. What you type, add and resize is kept with it and laid back on top when it opens.
@@ -2741,7 +2807,7 @@ async function tbConnect(){const T=TB();if(!T){if(TUN){TUN();TUN=null}tbP2PStop(
  const db=await tbDb();if(!db){TSTATE='none';tbRefresh();return}if(TUN){TUN();TUN=null}TCODE=T.code;TSTATE='connecting';const code=T.code;
  clearTimeout(TWAIT);TWAIT=setTimeout(()=>{if(TSTATE==='connecting'){TSTATE='slow';tbRefresh()}},10000);
  try{TPUB=[];TPRIV=[];const got=()=>{if(TCODE!==code)return;clearTimeout(TWAIT);const seen={};TMSGS=TPUB.concat(TPRIV).filter(m=>seen[m.id]?false:(seen[m.id]=1)).sort((a,b)=>(b.at||0)-(a.at||0));TSTATE='on';tbAuto();tbRefresh()};
-  const u1=db.collection('tables/'+code+'/msgs').orderBy('at','desc').limit(200).onSnapshot(s=>{TPUB=s.docs.map(d=>Object.assign({id:d.id},d.data()));got()},e=>{TSTATE='bad';tbRefresh()});
+  const u1=db.collection('tables/'+code+'/msgs').orderBy('at','desc').limit(200).onSnapshot(s=>{const all=s.docs.map(d=>Object.assign({id:d.id},d.data()));TPUB=all.filter(m=>m.kind!=='mapstate');try{mpFromMsgs(all.filter(m=>m.kind==='mapstate'))}catch(e){}got()},e=>{TSTATE='bad';tbRefresh()});
   const u3=!window.claude&&TUID?db.collection('tables/'+code+'/inbox/'+TUID+'/msgs').orderBy('at','desc').limit(80).onSnapshot(s=>{TPRIV=s.docs.map(d=>Object.assign({id:d.id},d.data()));got()},()=>{}):null;
   const u2=db.collection('tables/'+code+'/people').onSnapshot(s=>{if(TCODE!==code)return;TPEOPLE=s.docs.map(d=>Object.assign({id:d.id},d.data()));tbRefresh()},()=>{});
   mpWatch(code);
@@ -2947,7 +3013,17 @@ function mpPublic(M){const o=clone(M),n=mpNow();o.tokens=o.tokens.filter(t=>!t.h
 function mpFoggedFor(M,t){const sz=t.sz||1;for(let i=0;i<sz;i++)for(let j=0;j<sz;j++)if(!M.fog[(t.x+i)+','+(t.y+j)])return false;return true}
 // sharing: the DM sends the open map (without hidden things); a player sends it back with their suggested move in it
 function mpSend(M){const T=TB();if(!T||tbP2P()||!M||M.none)return;if(UI.mode==='dm'&&M.id!==C.mapAt)return;clearTimeout(MPWT);MPWT=setTimeout(async()=>{try{const db=await tbDb();if(!db)return;const body=UI.mode==='dm'?mpPublic(M):M;
- await db.doc('tables/'+T.code+'/state/map').set({json:JSON.stringify(body),at:Date.now(),by:TUID||''})}catch(e){}},350)}
+ if(MPV())await mpPutMsg(T,db,body);else await db.doc('tables/'+T.code+'/state/map').set({json:JSON.stringify(body),at:Date.now(),by:TUID||''})}catch(e){}},350)}
+// Outside Claude the map travels as table messages (kind "mapstate"): each person keeps one, replaced on every change.
+// The table rules every copy of the app already has allow these, so the shared map works without new database rules.
+const MPV=()=>!window.claude;
+let MPMINE=[],MPAT={};
+async function mpPutMsg(T,db,body){const id='mp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),old=MPMINE.filter(x=>x!==id);MPMINE=[id];
+ await db.doc('tables/'+T.code+'/msgs/'+id).set({id,from:String(T.name||'Someone').slice(0,40),fromId:TUID||'',role:T.role==='dm'?'dm':'player',to:'all',kind:'mapstate',title:'',note:'',data:JSON.stringify(body),at:Date.now()});
+ for(const o of old)try{await db.doc('tables/'+T.code+'/msgs/'+o).delete()}catch(e){}}
+function mpFromMsgs(L){const T=TB(),last={};L.forEach(m=>{if(!last[m.fromId]||(m.at||0)>(last[m.fromId].at||0))last[m.fromId]=m});
+ const mine=L.filter(m=>m.fromId===TUID).sort((a,b)=>(b.at||0)-(a.at||0)).map(m=>m.id);if(mine.length)MPMINE=[...new Set(MPMINE.concat(mine))];
+ Object.values(last).sort((a,b)=>(a.at||0)-(b.at||0)).forEach(m=>{if(m.fromId===TUID||(MPAT[m.fromId]||0)>=(m.at||0))return;if(T&&T.role!=='dm'&&m.role!=='dm')return;MPAT[m.fromId]=m.at||0;try{mpGot({json:m.data,by:m.fromId,at:m.at})}catch(e){}})}
 function mpGot(d){if(!d||!d.json||d.by===TUID)return;let r;try{r=JSON.parse(d.json)}catch(e){return}
  if(UI.mode==='dm'){const M=mpCur();if(!M||r.id!==M.id)return;let ch=0;const rs=r.sugg||{};
   for(const id in rs){const s=rs[id],t=M.tokens.find(x=>x.id===id);if(!t||!s||s.by!==d.by)continue;const o=M.sugg[id];if(!o||o.x!==s.x||o.y!==s.y){M.sugg[id]=s;ch=1;toast(`${esc(s.who||'A player')} wants to move ${esc(t.name)} ${mpUnits(M,s.cost||0)}.`)}}
@@ -2958,7 +3034,7 @@ function mpGot(d){if(!d||!d.json||d.by===TUID)return;let r;try{r=JSON.parse(d.js
   if(ch){save();mpSend(M);if(UI.sec[UI.mode]==='map'||UI.split2==='map')render()}}
  else{if(!UI.mpSeen){UI.mpSeen={};(r.casts||[]).forEach(c=>UI.mpSeen[c.id]=1)}const mine=MPR&&(MPR.casts||[]).filter(c=>c.status==='ask'&&c.by===TUID&&!(r.casts||[]).some(x=>x.id===c.id));const mq=MPR&&(MPR.asks||[]).filter(q=>q.status==='ask'&&q.by===TUID&&!(r.asks||[]).some(x=>x.id===q.id));MPR=r;if(mine&&mine.length){MPR.casts=(MPR.casts||[]).concat(mine)}if(mq&&mq.length)MPR.asks=(MPR.asks||[]).concat(mq);mpCastsCheck(r);if(UI.sec[UI.mode]==='map'||UI.split2==='map')render()}}
 function mpMine0(t,by){return t.side!=='foe'}
-function mpWatch(code){if(MPW){try{MPW()}catch(e){}MPW=null}MPR=null;if(!code||tbP2P())return;tbDb().then(db=>{if(!db||TCODE!==code)return;const ref=db.doc('tables/'+code+'/state/map');
+function mpWatch(code){if(MPW){try{MPW()}catch(e){}MPW=null}MPR=null;MPAT={};MPMINE=[];if(!code||tbP2P())return;if(MPV()){tbDb().then(db=>{if(db&&TCODE===code&&UI.mode==='dm')mpSend(mpCur())}).catch(()=>{});return}tbDb().then(db=>{if(!db||TCODE!==code)return;const ref=db.doc('tables/'+code+'/state/map');
  if(typeof ref.watch==='function')MPW=ref.watch(s=>{try{mpGot(s&&s.data?s.data():s)}catch(e){}});else if(typeof ref.onSnapshot==='function')MPW=ref.onSnapshot(s=>{try{mpGot(s.data())}catch(e){}});
  if(UI.mode==='dm')mpSend(mpCur())}).catch(()=>{})}
 function mpChanged(M){if(M&&M.casts&&M.casts.length>30)M.casts=M.casts.filter(c=>c.status==='ask').concat(M.casts.filter(c=>c.status!=='ask').slice(-20));if(UI.mode==='dm'||!TB())save();mpSend(M)}

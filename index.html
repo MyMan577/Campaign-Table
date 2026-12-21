@@ -936,7 +936,7 @@ const PLUM='#741b47';
 const SAFE_CLASS=['gbox','chk','glab','gt','gc','gsm','gl','sbab','ra','dmo','enc'];
 // Text sizes are kept in points, like Google Docs and Slides. cssPt reads any CSS size and gives points (0 when unknown).
 const PT_KW={'xx-small':7,'x-small':7.5,small:10,medium:12,large:13.5,'x-large':18,'xx-large':24,'xxx-large':36},FONT_PT=[0,7.5,10,12,13.5,18,24,36];
-function cssPt(v){v=String(v||'').trim().toLowerCase();if(PT_KW[v])return PT_KW[v];const m=v.match(/^([\d.]+)\s*(pt|px)$/);if(!m)return 0;const n=+m[1]*(m[2]==='px'?.75:1);return n>=4&&n<=400?Math.round(n*2)/2:0}
+function cssPt(v){v=String(v||'').trim().toLowerCase();if(PT_KW[v])return PT_KW[v];const m=v.match(/^([\d.]+)\s*(pt|px)$/);if(!m)return 0;const n=+m[1]*(m[2]==='px'?.75:1);return n>=1&&n<=400?Math.round(n*10)/10:0}
 // Some apps (Apple's, Word, the Google Docs app) send bold, size and colour as a <style>block and class names instead of on each word. Copy those rules onto the elements so they are not lost.
 function inlineSheets(root){const css=[...root.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/\/\*[\s\S]*?\*\//g,'').replace(/@[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g,'');if(!css.trim())return;
  const got=new Map();let m;const re=/([^{}]+)\{([^{}]*)\}/g;

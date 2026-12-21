@@ -194,7 +194,7 @@ body.splitmode main{padding-bottom:0}body.splitmode .fab{bottom:calc(140px + env
 body.dtrayon .fab{display:none!important}body.dtrayon main{padding-bottom:calc(var(--trayh) + 90px)!important}
 @media(max-width:819px){.gtb:is([aria-label="Formatting"],[aria-label="Slide formatting"])>.dndbtn{display:inline-grid!important}body.dtrayon .gtb{position:fixed!important;top:auto!important;left:6px;right:6px;bottom:calc(var(--trayh) + var(--kb,0px) + 6px)!important;z-index:17;margin:0}body.dtrayon .bnav{display:none!important}.dt-tabs button{padding:4px 8px}}
 </style>
-<style id="dicex">.die{display:block;width:100%;height:100%;overflow:visible;--die:#6a35d6}.die .db{fill:var(--die);stroke:var(--die);stroke-width:3;stroke-linejoin:round}.die .de :is(polygon,ellipse,circle){stroke:#fff;stroke-opacity:.38;stroke-width:1.1;stroke-linejoin:round}.die .dn{fill:#fff;font-family:Alegreya,Georgia,serif;font-weight:800;font-variant-numeric:lining-nums}.die.coin{--die:#d9a21b}.die.coin .dn{fill:#5a3c00}
+<style id="dicex">.die{display:block;width:100%;height:100%;overflow:visible;--die:#6a35d6}.die .db{fill:var(--die);stroke:var(--die);stroke-width:3;stroke-linejoin:round}.die .de :is(polygon,ellipse,circle){stroke:#fff;stroke-opacity:.38;stroke-width:1.1;stroke-linejoin:round}.die .dn{fill:#fff;font-family:Alegreya,Georgia,serif;font-weight:800;font-variant-numeric:lining-nums}.die .dn text{paint-order:stroke;stroke:rgba(40,12,100,.35);stroke-width:2.5px;stroke-linejoin:round}.die.coin .dn text{stroke:none}.die.coin{--die:#d9a21b}.die.coin .dn{fill:#5a3c00}
 .rf-die.ex .die{--die:#e0661a}.rollfx.done.crit .die{--die:#c98a00}.rollfx.done.fail .die{--die:#b3302a}.rollfx .rf-die.drop .die{--die:#8d869b;opacity:.6}
 .rollfx .rf-dice{gap:24px 14px;margin-bottom:22px}.rollfx .rf-die{width:78px;height:78px}.rollfx .rf-die.ball{width:92px;height:92px}.rollfx .rf-die.landed{filter:drop-shadow(0 5px 4px rgba(20,10,40,.35))}.rollfx .rf-die small{bottom:-19px;font-size:12px}
 .dicepad .dcell .dface{min-height:88px;padding:8px 22px 5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;line-height:1.1;font-variant-numeric:lining-nums}.dcell .dface .die{width:50px;height:50px;flex:none;filter:drop-shadow(0 3px 2px rgba(20,10,40,.3))}.dcell .dface:active .die{transform:rotate(-14deg) scale(.94)}</style>
@@ -723,7 +723,7 @@ function vTreasury(){const a=C.artifacts,f=a.filter(x=>x.found).length;
 /* ---------- dice (bottom sheet, from anywhere) ---------- */
 // Tap a die to roll it straight away. The small + on each die adds it to a pool instead (or swap the two in the sheet's settings).
 // The box takes any roll you can say: 2d6+3, 4d6kh3 (keep highest 3), d20kl1, 8d6! (exploding), 2d6r1 (reroll 1s once), d%, 3d6-2.
-const DICE=[2,3,4,6,8,10,12,20,100];
+const DICE=[2,3,4,6,7,8,9,10,11,12,16,20,24,30,60,100];
 const DOPT=()=>C.diceOpt||(C.diceOpt={tap:'roll',sound:true,crit:false});
 // Unbiased random numbers from the browser's cryptographic source.
 const rndC=n=>{n=Math.max(1,Math.floor(n));if(!window.crypto||!crypto.getRandomValues)return 1+Math.floor(Math.random()*n);const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return 1+x%n};
@@ -1597,14 +1597,42 @@ const DIE_ART=(()=>{const P=(r,a)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a
   12:mk(o12,[F(.14,...i12),...i12.map((p,k)=>F(s12[k],p,o12[2*k],o12[2*k+1],o12[(2*k+2)%10],i12[(k+1)%5]))],50,51,34),
   20:mk(o20,[F(.14,a,b,c),F(-.12,a,b,o20[1]),F(-.36,b,c,o20[3]),F(.18,c,a,o20[5]),F(.36,a,o20[0],o20[5]),F(.1,a,o20[0],o20[1]),F(-.28,b,o20[1],o20[2]),F(-.42,b,o20[2],o20[3]),F(-.3,c,o20[3],o20[4]),F(.04,c,o20[4],o20[5])],50,53,25),
   2:{x:50,y:51,fs:42,svg:'<circle class="db" cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="46" fill="#000" fill-opacity=".22"/><circle cx="49" cy="48" r="43" fill="#fff" fill-opacity=".26"/><circle cx="50" cy="50" r="35" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2.5"/>'}}})();
-const isCoin=d=>d.s===2&&!d.lab,dieArt=d=>DIE_ART[d.lab?6:({3:6,5:10})[d.s]||d.s]||DIE_ART[20];
+const isCoin=d=>d.s===2&&!d.lab,dieArt=d=>DIE_ART[d.lab?6:({5:10})[d.s]||d.s]||DIE_ART[20];
 // a d100 is a ball covered in small round flats: rings of them round the one that is up, each shaded by how it faces the light
 DIE_ART[100]=(()=>{const R=47,D=Math.PI/180,sh=(x,y,z)=>-.5*x-.62*y+.6*z,f=[],el=(th,ph,r)=>{const x=Math.sin(th)*Math.cos(ph),y=Math.sin(th)*Math.sin(ph),z=Math.cos(th),l=sh(x,y,z),o=l>.35?(l-.35)*.75:(l-.35)*.62;f.push(`<ellipse cx="${(50+R*x).toFixed(1)}" cy="${(50+R*y).toFixed(1)}" rx="${(R*r*Math.max(z,.12)).toFixed(1)}" ry="${(R*r).toFixed(1)}" transform="rotate(${(ph/D).toFixed(0)} ${(50+R*x).toFixed(1)} ${(50+R*y).toFixed(1)})" fill="${o<0?'#000':'#fff'}" fill-opacity="${Math.abs(o).toFixed(2)}"/>`)};
  [33,47,61,75].forEach((a,k)=>{const n=Math.round(2*Math.PI*Math.sin(a*D)/(14.6*D));for(let i=0;i<n;i++)el(a*D,2*Math.PI*(i+(k%2)/2)/n,.118)});
  return{x:50,y:50.5,fs:27,svg:`<circle class="db" cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="48" fill="#000" fill-opacity=".3"/><g class="de">${f.join('')}<circle cx="50" cy="50" r="19.5" fill="#fff" fill-opacity=".2"/></g>`}})();
+// The less common dice, worked out from the real ones: d7 pentagonal prism, d9 and d11 balls with flats cut in, d16 two eight-sided pyramids base to base,
+// d24 deltoidal icositetrahedron and d60 deltoidal hexecontahedron (kite faces), d30 rhombic triacontahedron, d3 a rounded three-sided bar.
+// A solid is given by which way its faces point: [x,y,z,distance from the middle,1 if it only rounds an edge]. The first face is the one that is up.
+Object.assign(DIE_ART,(()=>{const D=Math.PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=([x,y,z])=>{const l=Math.hypot(x,y,z);return[x/l,y/l,z/l]},f1=n=>+n.toFixed(1),
+  turn=(v,ax,deg)=>{const c=Math.cos(deg*D),s=Math.sin(deg*D),[x,y,z]=v;return ax==='x'?[x,y*c-z*s,y*s+z*c]:ax==='y'?[x*c+z*s,y,z*c-x*s]:[x*c-y*s,x*s+y*c,z]},
+  front=n=>{const w=unit(n),u=unit(Math.abs(w[1])<.9?crs([0,1,0],w):crs([1,0,0],w)),v=crs(w,u);return p=>[dot(p,u),dot(p,v),dot(p,w)]},
+  shade=n=>{const l=-.5*n[0]-.62*n[1]+.6*n[2]-.35;return l>0?l*.62:l*.44},fill=n=>{const o=shade(n);return `fill="${o<0?'#000':'#fff'}" fill-opacity="${Math.abs(o).toFixed(2)}"`},
+  pm=(...v)=>v.reduce((L,x)=>L.flatMap(p=>x?[[...p,x],[...p,-x]]:[[...p,0]]),[[]]),cyc=L=>L.flatMap(([a,b,c])=>[[a,b,c],[c,a,b],[b,c,a]]),
+  solid=(faces,o)=>{const R=front(faces[0]);let P=faces.map(f=>{const n=R(unit(f));return{n,d:f[3]||1,soft:f[4]}});
+   P.forEach(p=>{const u=unit(Math.abs(p.n[1])<.9?crs([0,1,0],p.n):crs([1,0,0],p.n)),v=crs(p.n,u);let g=[[9,9],[-9,9],[-9,-9],[9,-9]].map(([a,b])=>p.n.map((x,i)=>x*p.d+u[i]*a+v[i]*b));
+    for(const q of P){if(q===p)continue;const h=[];g.forEach((a,i)=>{const b=g[(i+1)%g.length],A=dot(a,q.n)-q.d,B=dot(b,q.n)-q.d;if(A<=1e-9)h.push(a);if((A<-1e-9&&B>1e-9)||(A>1e-9&&B<-1e-9))h.push(a.map((x,k)=>x+(b[k]-x)*A/(A-B)))});g=h;if(!g.length)break}p.g=g});
+   // turn the top face so its long corner points up, then lean the whole die
+   const far=P[0].g.reduce((a,b)=>Math.hypot(b[0],b[1])>Math.hypot(a[0],a[1])+1e-6?b:a),tw=o.flat?0:-90-Math.atan2(far[1],far[0])/D+(o.twist||0),go=v=>turn(turn(turn(v,'z',tw),'x',o.lean||0),'y',o.yaw||0);
+   P=P.map(p=>({...p,n:go(p.n),g:p.g.map(go)})).filter(p=>p.g.length>2&&p.n[2]>.01);const all=P.flatMap(p=>p.g),lim=k=>[Math.min(...all.map(p=>p[k])),Math.max(...all.map(p=>p[k]))],[x0,x1]=lim(0),[y0,y1]=lim(1),sc=94/Math.max(x1-x0,y1-y0),at=p=>[50+(p[0]-(x0+x1)/2)*sc,50+(p[1]-(y0+y1)/2)*sc],pts=p=>p.g.map(q=>at(q).map(f1).join(',')).join(' '),
+    c=at(P[0].g.reduce((a,b)=>a.map((x,i)=>x+b[i]/P[0].g.length),[0,0,0]));
+   return{x:f1(c[0]+(o.dx||0)),y:f1(c[1]+(o.dy||0)),fs:o.fs,edge:o.edge,svg:P.map(p=>`<polygon class="db" points="${pts(p)}"/>`).join('')+`<g class="de">${P.map((p,i)=>`<polygon points="${pts(p)}" ${i?fill(p.n):'fill="#fff" fill-opacity=".15"'}${p.soft?' stroke="none" style="stroke:none"':''}/>`).join('')}</g>`}},
+  ball=(L,deg,o)=>{const R=front(L[0]),B=47,r=Math.sin(deg*D),h=Math.cos(deg*D);return{x:50,y:50.5,fs:o.fs,svg:`<circle class="db" cx="50" cy="50" r="${B}"/><circle cx="50" cy="50" r="48" fill="#000" fill-opacity=".26"/><g class="de">${L.map((v,i)=>{const n=turn(R(unit(v)),'z',o.spin||0),x=f1(50+B*h*n[0]),y=f1(50+B*h*n[1]);return n[2]<.03?'':`<ellipse cx="${x}" cy="${y}" rx="${f1(B*r*n[2])}" ry="${f1(B*r)}" transform="rotate(${Math.round(Math.atan2(n[1],n[0])/D)} ${x} ${y})" ${i?fill(n):'fill="#fff" fill-opacity=".18"'}/>`}).join('')}</g>`}},
+  g=(1+Math.sqrt(5))/2,s=1+Math.SQRT2,ring=(n,f)=>[...Array(n)].map((_,i)=>f(360/n*i*D,i));
+ const bar=[0,120,240].map(a=>[0,Math.sin(a*D),Math.cos(a*D),.62]);[60,180,300].forEach(m=>[-40,-24,-8,8,24,40].forEach(k=>bar.push([0,Math.sin((m+k)*D),Math.cos((m+k)*D),.88,1])));bar.push([1,0,0,1.15],[-1,0,0,1.15]);
+ return{3:solid(bar,{fs:40,flat:1,lean:-34,yaw:-34}),
+  7:solid([[0,0,1,.62],[0,0,-1,.62],...ring(5,a=>[Math.sin(a),Math.cos(a),0])],{fs:40,lean:-38}),
+  9:ball([[-.08,-.517,.852],[.856,-.469,-.216],[-.041,-.164,-.986],[.588,.701,-.404],[-.354,.653,.67],[-.549,.705,-.45],[-.166,-.968,-.189],[.718,.269,.642],[-.974,-.212,.078]],32,{fs:36,spin:20}),
+  11:ball([[.263,-.111,.958],[-.421,.86,-.289],[.222,-.955,.198],[.389,.804,.45],[-.656,.459,.599],[.431,-.565,-.704],[-.61,-.542,.578],[-.236,.142,-.961],[.638,.542,-.546],[.973,-.153,.173],[-.826,-.412,-.384]],28,{fs:32}),
+  16:solid([...ring(8,a=>[Math.sin(a),Math.cos(a),.62]),...ring(8,a=>[Math.sin(a),Math.cos(a),-.62])],{fs:24,lean:14,dy:7}),
+  24:solid([...pm(1,1,s),...pm(1,s,1),...pm(s,1,1)],{fs:24}),
+  30:solid([...cyc(pm(0,0,g)),...cyc(pm(.5,g/2,g*g/2))].filter((v,i,L)=>L.findIndex(w=>Math.hypot(v[0]-w[0],v[1]-w[1],v[2]-w[2])<1e-6)===i),{fs:23,twist:90}),
+  60:solid([...cyc(pm(1,1,g**3)),...cyc(pm(g*g,g,2*g)),...cyc(pm(2+g,0,g*g))],{fs:20})}})());
 const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 // what is on the top face: dots on a d6, H or T on a coin, a number on the rest
 function dieFace(d,v){const A=dieArt(d);if(d.s===6&&!d.lab&&PIPS[v])return PIPS[v].map(i=>`<circle cx="${A.x+(i%3-1)*18}" cy="${A.y+(Math.floor(i/3)-1)*18}" r="6.2"/>`).join('');
+ if(d.s===4&&!d.lab){const o=[1,2,3,4].filter(n=>n!==+v),T=(x,y,n,f,a,c)=>`<text transform="translate(${x} ${y}) rotate(${a})" font-size="${f}" text-anchor="middle" dominant-baseline="central"${c}>${n}</text>`,dim=' fill-opacity=".72"';return T(43.5,40,v,30,3,'')+T(23,74,o[0],17,-115,dim)+T(63.5,80,o[1],17,122,dim)}
  const t=isCoin(d)?(v===1?'H':'T'):String(v),fs=t.length>2?A.fs*.8:t.length===1&&A.fs<34?A.fs*1.15:A.fs;return `<text x="${A.x}" y="${A.y}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central"${/^[69]$/.test(t)&&d.s>6?' text-decoration="underline"':''}>${esc(t)}</text>`}
 const dieSvg=(d,v)=>`<svg class="die${isCoin(d)?' coin':''}" viewBox="0 0 100 100" aria-hidden="true">${dieArt(d).svg}<g class="dn">${v==null?'':dieFace(d,v)}</g></svg>`;
 let rollT=null,rollRAF=0;
@@ -1612,7 +1640,7 @@ let rollT=null,rollRAF=0;
 function showRoll(r){if(!r)return;let o=$('#rollfx');if(o)o.remove();clearTimeout(rollT);cancelAnimationFrame(rollRAF);
  const D=(r.dice||[]).slice(0,12),more=(r.dice||[]).length-D.length,calm=CALM();
  o=document.createElement('div');o.id='rollfx';o.className='rollfx'+(r.nat?' '+r.nat:'')+(calm?' done':'');o.setAttribute('role','status');o.setAttribute('aria-live','assertive');
- o.innerHTML=`<div class="rf-card"><div class="rf-dice">${D.map((d,i)=>`<div class="rf-die${d.s===100&&!d.lab?' ball':''}${d.ex?' ex':''}${d.drop?' drop':''}">${dieSvg(d,calm?d.v:null)}<small>${d.lab||'d'+d.s}</small></div>`).join('')}${more>0?`<div class="rf-more">+${more}</div>`:''}</div>
+ o.innerHTML=`<div class="rf-card"><div class="rf-dice">${D.map((d,i)=>`<div class="rf-die${d.s>20&&!d.lab?' ball':''}${d.ex?' ex':''}${d.drop?' drop':''}">${dieSvg(d,calm?d.v:null)}<small>${d.lab||'d'+d.s}</small></div>`).join('')}${more>0?`<div class="rf-more">+${more}</div>`:''}</div>
  <div class="rf-total num">${calm?esc(r.total):''}</div><div class="rf-det">${esc(r.detail)}</div>${r.nat==='crit'?'<div class="rf-burst">'+'<i></i>'.repeat(12)+'</div>':''}${r.nat?`<div class="rf-tag">${r.nat==='crit'?'Natural 20!':'Natural 1…'}</div>`:''}<div class="rf-hint">Tap to close</div></div>`;
  o.addEventListener('click',()=>{cancelAnimationFrame(rollRAF);o.classList.add('out');setTimeout(()=>o.remove(),200)});document.body.appendChild(o);
  if(calm){rollT=setTimeout(()=>o.remove(),2200);return}
@@ -1730,7 +1758,7 @@ function lootSheet(){const L=UI.loot,T=TIERS[L?.tier??partyTier()];
 let DICT=null,DICTRE=null,DICTSIG='';const SMART=new Map();
 const SKILLAB={Athletics:'str',Acrobatics:'dex','Sleight of Hand':'dex',Stealth:'dex',Arcana:'int',History:'int',Investigation:'int',Nature:'int',Religion:'int','Animal Handling':'wis',Insight:'wis',Medicine:'wis',Perception:'wis',Survival:'wis',Deception:'cha',Intimidation:'cha',Performance:'cha',Persuasion:'cha'};
 const ABW={strength:'str',dexterity:'dex',constitution:'con',intelligence:'int',wisdom:'wis',charisma:'cha',str:'str',dex:'dex',con:'con',int:'int',wis:'wis',cha:'cha'};
-const DICE_RE=/(?<![\w.])(\d{0,3} ?d(?:100|%|20|12|10|30|2|3|4|5|6|8)(?!\w(?<!k))(?:k[hl]\d)?(?:\s*(?:[+−–-]|plus|minus)\s*(?:\d{0,2}d(?:100|20|12|10|4|6|8)|\d+)(?![\w%]))*)(,?\s+(?:and\s+)?drop(?:ping)?\s+(?:the\s+)?lowest)?/gi;
+const DICE_RE=/(?<![\w.])(\d{0,3} ?d(?:100|%|60|30|24|20|16|12|11|10|2|3|4|5|6|7|8|9)(?!\w(?<!k))(?:k[hl]\d)?(?:\s*(?:[+−–-]|plus|minus)\s*(?:\d{0,2}d(?:100|60|30|24|20|16|12|11|10|2|3|4|5|6|7|8|9)|\d+)(?![\w%]))*)(,?\s+(?:and\s+)?drop(?:ping)?\s+(?:the\s+)?lowest)?/gi;
 const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* What counts as a time to roll. Names are found first, then the words round them say whether it is a roll, which kind and against what DC. */
 const RX=(()=>{const SK='Acrobatics|Animal Handling|Arcana|Athletics|Deception|History|Insight|Intimidation|Investigation|Medicine|Nature|Perception|Performance|Persuasion|Religion|Sl(?:ei|i)ght of Hands?|Stealth|Survival|Thieves[\'’]? Tools',

@@ -9,7 +9,7 @@ Split screen shows any two sections side by side, and "Another document" puts a 
 
 In a doc or slide, the black d20 button opens a tray that drops dice, checks, weapons, names and boxes in at the cursor, with a legend of what turns into a tap-to-roll link.
 Typing `/` there does the same without leaving the keyboard (`/h1`, `/read`, `/perc 15`, `/2d6+3`, `/owlbear`), and `# `, `## ` and `### ` make headings.
-`?` lists every keyboard shortcut, including single keys for sections, dice and the next turn when nothing is being typed.
+`Ctrl+/` lists every keyboard shortcut.
 
 ## Use it
 

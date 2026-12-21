@@ -4593,16 +4593,16 @@ document.addEventListener('input',e=>{if(e.inputType!=='insertText'||!e.data)ret
 function keysSheet(kind){const appk=kind==='app',k=s=>s.split(' ').map(x=>`<kbd>${x.replace(/Ctrl/g,MODK)}</kbd>`).join(' ');
  const T=(h,rows)=>`<h3>${h}</h3><table class="keyt">${rows.map(([a,b])=>`<tr><td>${b.split(' / ').map(k).join(' or ')}</td><td>${a}</td></tr>`).join('')}</table>`;
  const text=T('Text',[['Bold','Ctrl+Shift+B'],['Italic','Ctrl+Shift+I'],['Underline','Ctrl+Shift+U'],['Strikethrough','Ctrl+Shift+S / Alt+Shift+5'],['Font size up 1','Ctrl+.'],['Font size down 1','Ctrl+,'],['Superscript','Ctrl+Shift+.'],['Subscript','Ctrl+Shift+,'],['Clear formatting','Ctrl+\\'],['Copy formatting','Ctrl+Alt+C'],['Paste formatting','Ctrl+Alt+V'],['Insert or edit link','Ctrl+K'],['Paste without formatting','Ctrl+Shift+V']]);
- const edit=T('Editing',[['Undo, anything','Ctrl+Z'],['Redo, anything','Ctrl+X / Ctrl+Y / Ctrl+Shift+Z'],['Cut','Ctrl+B'],['Copy','Ctrl+C'],['Paste','Ctrl+V'],['Save now','Ctrl+S'],['These shortcuts','Ctrl+/']]);
+ const edit=T('Editing',[['Undo, anything','Ctrl+Z'],['Redo, anything','Ctrl+X / Ctrl+Y / Ctrl+Shift+Z'],['Cut','Ctrl+B'],['Copy','Ctrl+C'],['Paste','Ctrl+V'],['Save now','Ctrl+S']]);
  const para=T('Paragraphs',[['Normal text','Ctrl+Shift+0'],['Heading 1, 2, 3 (again for normal text)','Ctrl+Shift+1 / Ctrl+Shift+2 / Ctrl+Shift+3'],['Next heading size','Ctrl+Shift+H'],['Move the line up or down','Alt+↑ / Alt+↓'],['Copy the line below','Ctrl+D'],['Align left, centre, right, justify','Ctrl+Shift+L / Ctrl+Shift+E / Ctrl+Shift+R / Ctrl+Shift+J'],['Numbered list','Ctrl+Shift+7'],['Bulleted list','Ctrl+Shift+8'],['Checklist','Ctrl+Shift+9'],['Indent','Ctrl+] / Tab'],['Outdent','Ctrl+[ / Shift+Tab'],['Next table cell','Tab']]);
- const quick=T('Quick add',[['Headings, boxes, checks, dice, names','/'],['The D&amp;D tray','Ctrl+Shift+D'],['Look something up','Ctrl+J']]),any=T('Anywhere, when you are not typing',[['Open a section, in order','1 / 2 / … / 9'],['Dice','D'],['Roll a d20','R'],['Next turn, in Combat','N'],['Look something up','Slash / Ctrl+J'],['Switch a doc between Edit and Play','E / Ctrl+E'],['Outline of a doc','O / Ctrl+Shift+O'],['Present the open slides','P'],['These shortcuts','?']])+`<label class="row" style="gap:8px"><input type="checkbox" id="keysTog" style="width:22px;min-height:22px" ${keysOn()?'checked':''}>Use the single keys</label>`;
+ const quick=T('Quick add',[['Headings, boxes, checks, dice, names','/'],['The D&amp;D tray','Ctrl+Shift+D']]),any=T('Anywhere',[['Look something up','Ctrl+J'],['Switch a doc between Edit and Play','Ctrl+E'],['Outline of a doc','Ctrl+Shift+O'],['These shortcuts','Ctrl+/']]);
  const doc=T('Document',[['Find','Ctrl+F'],['Find and replace','Ctrl+H'],['Word count','Ctrl+Shift+C'],['Next or previous tab, with a tab selected','← / →']]);
  const sl=T('Slides',[['New slide','Ctrl+M'],['Duplicate slide or box','Ctrl+D'],['Copy, cut, paste the selected slide or box','Ctrl+C / Ctrl+B / Ctrl+V'],['Next or previous slide','Page↓ / Page↑'],['Move through slides, with a slide selected','↑ / ↓'],['First or last slide, with a slide selected','Home / End'],['Move the slide up or down','Ctrl+↑ / Ctrl+↓'],['Delete the selected slide or box','Delete'],['Present','Ctrl+F5'],['Present from the start','Ctrl+Shift+F5'],['Speaker notes','Ctrl+Alt+Shift+S']])
   +T('Boxes and pictures',[['Select the box you are typing in','Esc'],['Type in the selected box','Enter'],['Move','← ↑ → ↓'],['Move a little','Shift+arrows'],['Rotate 15°','Alt+← / Alt+→'],['Rotate 1°','Alt+Shift+← / Alt+Shift+→'],['Bring forward, send back','Ctrl+↑ / Ctrl+↓'],['To front, to back','Ctrl+Shift+↑ / Ctrl+Shift+↓'],['Menu on a slide, box or picture','Right-click / Press and hold']])
   +T('Presenting',[['Next','→ / Space / Enter'],['Previous','← / Backspace'],['Go to slide','number then Enter'],['Black screen','B / .'],['White screen','W / ,'],['Speaker notes','S'],['Stop','Esc']]);
  sheet(`<h2 id="bsT">Keyboard shortcuts</h2>${appk?any+edit:kind==='slides'?quick+sl+text+edit+any:quick+para+text+edit+doc+any}<h3>Typing</h3><p class="note">${kind==='slides'?'':'“# ”, “## ” and “### ” make headings. '}“&gt; ” makes a read-aloud box and **words** turn bold. Try /perc 15, /2d6+3 or /owlbear. “* ”, “- ” start a bulleted list, “1. ” a numbered one${kind==='slides'?'':', “[] ” a checklist'}. Quotes curl, two dashes make an en dash and two en dashes an em dash, and ... -> <- => <= >= != +- (c) (r) (tm) 1/2 become … → ← ⇒ ≤ ≥ ≠ ± © ® ™ ½.</p>
  <label class="row" style="gap:8px"><input type="checkbox" id="smartTog" style="width:22px;min-height:22px" ${smartOn()?'checked':''}>Change these as I type</label><button type="button" class="ghost" style="width:100%;margin-top:6px" data-a="close">Done</button>`)}
-document.addEventListener('change',e=>{const t=e.target;try{if(t.id==='wcLive'){localStorage.setItem('ct-wclive',t.checked?'1':'0');wcChip()}if(t.id==='keysTog')localStorage.setItem('ct-keys',t.checked?'1':'0');if(t.id==='smartTog')localStorage.setItem('ct-smart',t.checked?'1':'0');if(t.id==='cpAny')colorApply(t.value)}catch(x){}},true);
+document.addEventListener('change',e=>{const t=e.target;try{if(t.id==='wcLive'){localStorage.setItem('ct-wclive',t.checked?'1':'0');wcChip()}if(t.id==='smartTog')localStorage.setItem('ct-smart',t.checked?'1':'0');if(t.id==='cpAny')colorApply(t.value)}catch(x){}},true);
 
 // one place for the clicks of all of the above
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
@@ -4737,7 +4737,7 @@ document.addEventListener('pointerup',()=>{if(HOLD){clearTimeout(HOLD.t);HOLD=nu
 document.addEventListener('pointerdown',e=>{if($('.ctxm')&&!(e.target.closest&&e.target.closest('.ctxm')))ctxClose()},true);
 document.addEventListener('keydown',e=>{const m=$('.ctxm');if(!m)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ctxClose();return}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const bs=[...m.querySelectorAll('button:not([disabled])')],i=bs.indexOf(document.activeElement);const n=bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length];if(n)n.focus()}},true);
 
-/* ---------- quick writing: the / menu, easy headings, moving lines, and single keys everywhere else ---------- */
+/* ---------- quick writing: the / menu, easy headings, and moving lines ---------- */
 const HTAG=['p','h2','h3','h4'],BOXES={ra:'<div class="ra"><p>Read this out loud to the players.</p></div><p><br></p>',dmo:'<div class="dmo"><p>Only you see this. The player side never shows it.</p></div><p><br></p>',enc:'<div class="enc"><p>2 Goblin Warrior</p><p>1 Owlbear</p></div><p><br></p>'};
 const caretEl=()=>{const s=getSelection(),n=s.rangeCount&&s.anchorNode;return n?(n.nodeType===1?n:n.parentNode):null};
 // tag is p, h1 (the title), h2, h3 or h4. Asking for the one it already is turns it back to normal text
@@ -4789,16 +4789,9 @@ addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;const ed
  if(f){e.preventDefault();e.stopImmediatePropagation();f()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest?.('.gtb [data-hcyc]');if(b){e.stopPropagation();cycleHead($('#ged'))}else if(e.target.closest?.('[data-keys]'))keysSheet($('#ged')?'doc':$('#slcv')?'slides':'app')},true);
 
-// single keys, when nothing is being typed
-const keysOn=()=>{try{return localStorage.getItem('ct-keys')!=='0'}catch(e){return true}};
+// the same few keys when the cursor is not in the text. Always with Ctrl: a bare letter is too easy to press by accident
 function playTog(){document.querySelector('.dbar [data-a="docPlay"]')?.click()}
-document.addEventListener('keydown',e=>{if(e.isComposing||e.defaultPrevented||e.repeat||e.altKey||UI.show||!C||BOOTING||!$('#scrim').hidden||$('.ctxm,#lbx,#rollfx')&&e.key!=='r'||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),c=e.code,sh=e.shiftKey,ged=$('#ged');let f=null;
- if(m)f=!sh&&c==='KeyJ'?lookSheet:!sh&&c==='KeyE'&&ged?playTog:sh&&c==='KeyO'&&ged?()=>outlineSheet(ged):null;
- else if(!keysOn())return;
- else if(k==='?')f=()=>keysSheet(ged?'doc':$('#slcv')?'slides':'app');
- else if(k==='/')f=lookSheet;
- else if(!sh&&/^[1-9]$/.test(k)){const b=$('#tabs').children[k-1];if(b)f=()=>b.click()}
- else if(!sh)f={d:diceSheet,r:()=>rollExpr('d20',''),e:ged&&playTog,o:ged&&(()=>outlineSheet(ged)),p:UI.deck&&$('#slcv')&&(()=>slPresent(slDeck())),n:$('.nextbar [data-a="next"]')&&(()=>$('.nextbar [data-a="next"]').click())}[k];
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.defaultPrevented||e.repeat||UI.show||!C||BOOTING||!$('#scrim').hidden||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;const c=e.code,sh=e.shiftKey,ged=$('#ged'),f=!sh&&c==='KeyJ'?lookSheet:!sh&&c==='KeyE'&&ged?playTog:sh&&c==='KeyO'&&ged?()=>outlineSheet(ged):!sh&&c==='Slash'?()=>keysSheet(ged?'doc':$('#slcv')?'slides':'app'):null;
  if(f){e.preventDefault();e.stopPropagation();f()}});
 
 /* ---------- phones: the formatting bar sits above the keyboard, Aa opens all of it, ⋯ holds the rest of the header ---------- */

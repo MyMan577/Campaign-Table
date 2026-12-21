@@ -2641,7 +2641,10 @@ async function gsSync(k,x,how){const g=x&&x.g;if(!g||GS.busy.has(x.id))return;GS
 async function gsChanged(){try{if(!GS.ct){const r=await CTGoogle.api('GET',GDRV+'/changes/startPageToken',{query:{supportsAllDrives:true}});GS.ct=r.startPageToken;return null}
  const ids=new Set();let t=GS.ct;for(let i=0;i<20&&t;i++){const r=await CTGoogle.api('GET',GDRV+'/changes',{query:{pageToken:t,pageSize:1000,fields:'nextPageToken,newStartPageToken,changes(fileId)',includeItemsFromAllDrives:true,supportsAllDrives:true}});
   (r.changes||[]).forEach(c=>ids.add(c.fileId));if(r.newStartPageToken){GS.ct=r.newStartPageToken;break}t=r.nextPageToken;GS.ct=t}return ids}catch(e){GS.ct=null;return null}}
-async function gsLoop(){const L=gsLinked().filter(([,x])=>x.g.auto!==false);if(!window.CTGoogle)return;CTGoogle.renewOnTap(L.length>0);if(!L.length||!gsOn()||!navigator.onLine||!CTGoogle.token())return;
+// Press Play keeps a hidden copy of Campaign Table running to sync while its game screen is closed: this flag tells it there is something to sync.
+// Press Play's Privacy switch "Campaign Table online" (CTCloud.off) stops Google sync too.
+async function gsLoop(){const L=gsLinked().filter(([,x])=>x.g.auto!==false);try{const f=L.length&&(!window.CTGoogle||CTGoogle.relayOn()||CTGoogle.wasConnected())?'1':'';if((localStorage.getItem('ct_gsync')||'')!==f){if(f)localStorage.setItem('ct_gsync',f);else localStorage.removeItem('ct_gsync')}}catch(e){}
+ if(!window.CTGoogle)return;CTGoogle.renewOnTap(L.length>0);if(!L.length||!gsOn()||!navigator.onLine||!CTGoogle.token()||(window.CTCloud&&CTCloud.off()))return;
  // up: anything changed here, once you've stopped typing for a moment
  for(const[k,x]of L)if(!x.g.held&&!GS.busy.has(x.id)&&gsLocalNew(x)&&Date.now()-(x.updated||0)>3000&&Date.now()-GS.lastIn>1500)await gsSync(k,x);
  // down: every 30 seconds while the app is on screen, and a full look every 5 minutes in case Drive's change list missed one

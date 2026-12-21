@@ -28,7 +28,9 @@ The **G** button on a doc or presentation keeps it in step with Google Docs or G
 Changes here go up a few seconds after you stop typing; changes made in Google come back within about 30 seconds while the app is open.
 If both copies changed since the last sync, nothing is overwritten: the app asks which one to keep.
 Each person signs in to Google once (the app only gets the files it makes or that they pick), and the sign-in renews with a tap each hour.
-`lib/google.js` holds the Google sign-in client ID; Google blocks its sign-in inside Android app web views, so sync runs in a browser.
+There are two ways to connect, both free:
+- **Your Google link (recommended):** `google-relay.gs` is a small Apps Script web app you deploy once in your own Google account (the G sheet walks you through it and copies the script with its key). Its address and key are kept with your Campaign Table account, so every device you sign in on syncs through it with no Google sign-in there, school Chromebooks and Press Play included.
+- **This device only:** Google sign-in in the browser (`lib/google.js` holds the client ID). Google blocks it inside Android app web views and on accounts whose admin blocks outside apps.
 
 ## What needs Claude
 

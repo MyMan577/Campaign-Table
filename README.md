@@ -22,6 +22,14 @@ Split screen shows any two sections side by side, and "Another document" puts a 
 - `manifest.json`, `sw.js`, `icons/`: what makes it installable. Bump `CACHE_NAME` in `sw.js` whenever a file changes.
 - `parse.js`, `pdf2html.js`: stand-alone copies of the character-sheet and PDF readers that are built into `index.html`.
 
+## Google Docs and Slides sync
+
+The **G** button on a doc or presentation keeps it in step with Google Docs or Google Slides, both ways, with no Claude needed.
+Changes here go up a few seconds after you stop typing; changes made in Google come back within about 30 seconds while the app is open.
+If both copies changed since the last sync, nothing is overwritten: the app asks which one to keep.
+Each person signs in to Google once (the app only gets the files it makes or that they pick), and the sign-in renews with a tap each hour.
+`lib/google.js` holds the Google sign-in client ID; Google blocks its sign-in inside Android app web views, so sync runs in a browser.
+
 ## What needs Claude
 
 Saving to a Claude account and Claude-hosted file storage only work when the app runs as a Claude artifact.

@@ -565,7 +565,7 @@ async function bootStore0(){let db=null,user=null;const t=new Promise(r=>setTime
 // The first time this device signs in, its own campaigns are added to the account. Changes made on another device show up here live.
 const campEmpty=c=>!(c.players||[]).length&&!(c.monsters||[]).length&&!(c.npcs||[]).length&&!(c.decks||[]).length&&!(c.pages||[]).length&&!(c.docs||[]).some(d=>(d.text||'').trim())&&!(c.maps||[]).some(m=>(m.tokens||[]).length||(m.marks||[]).length||(m.paint||[]).length)&&!c.secret;
 let CLOUD_OK=false,CW={id:null,un:null,mun:null};
-async function useCloud(u){COL=CTCloud.db.collection('users/'+u.uid+'/store');const m=await COL.doc('meta').get();store='db';
+async function useCloud(u){COL=CTCloud.db.collection('users/'+u.uid+'/store');const m=await COL.doc('meta').get();store='db';gsRelayLoad();
  const M=m.exists?clone(m.data()):{list:[],active:null};M.list=M.list||[];let added=0;
  try{const lm=JSON.parse(localStorage.getItem('ct_meta')||'null');if(lm&&lm.list)for(const x of lm.list){if(M.list.some(y=>y.id===x.id))continue;const c=JSON.parse(localStorage.getItem('ct_c_'+x.id)||'null');if(!c||campEmpty(c))continue;await COL.doc('c_'+x.id).set({json:JSON.stringify(c)});M.list.push(x);added++;if(!M.active)M.active=lm.active||x.id}
   if(lm&&lm.list){lm.list.forEach(x=>{try{localStorage.removeItem('ct_c_'+x.id)}catch(e){}});localStorage.removeItem('ct_meta')}}catch(e){}
@@ -2614,6 +2614,8 @@ function gsErr(e,k){const c=e&&e.code,app=GMIME[k]?GMIME[k].app:'Google';
  if(c==='off')return 'Google says one of its APIs is not turned on for Campaign Table yet: '+String(e.message||'').slice(0,160);
  if(c==='gone')return `The app can't open the ${GMIME[k]?GMIME[k].what:'Google file'} any more. It may be deleted, or not shared with this Google account. Choose it again or stop syncing.`;
  if(c==='busy')return 'Could not reach Google just now. It tries again shortly.';
+ if(c==='relay')return String(e.message||'Your Google link did not answer.');
+ if(c==='nopick')return 'Paste the link of the file instead.';
  return 'Google refused the change: '+String(e&&e.message||'').slice(0,200)}
 // One item: work out which side changed and sync that way. how: 'push' keeps this copy, 'pull' takes Google's, 'first' is a new link.
 async function gsSync(k,x,how){const g=x&&x.g;if(!g||GS.busy.has(x.id))return;GS.busy.add(x.id);gsRefresh();let pulled=false;
@@ -2649,27 +2651,69 @@ async function gsLoop(){const L=gsLinked().filter(([,x])=>x.g.auto!==false);if(!
 setInterval(()=>{if(GS.loop)return;GS.loop=1;gsLoop().catch(()=>{}).finally(()=>{GS.loop=0})},2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)GS.lastPoll=0});
 window.CTGoogle&&CTGoogle.onChange(()=>{GS.lastPoll=0;gsRefresh()});
+// Your Google link (google-relay.gs, an Apps Script web app in your own Google account): set up once, kept with your
+// Campaign Table account in Firestore (users/<you>/store/google, readable only by you), so every device you sign in on uses it.
+const gsAcct=()=>store==='db'&&COL;
+async function gsRelayLoad(){if(!window.CTGoogle||!gsAcct())return;try{const s=await COL.doc('google').get();const r=CTGoogle.relay();if(s.exists){const d=s.data()||{};if(d.key&&(!r||r.key!==d.key||r.url!==d.url))CTGoogle.setRelay(d)}else if(r&&r.url&&r.key)await COL.doc('google').set({url:r.url,key:r.key,email:r.email||''})}catch(e){}}
+async function gsRelaySave(o){CTGoogle.setRelay(o);if(gsAcct()){try{if(o)await COL.doc('google').set({url:o.url||'',key:o.key,email:o.email||''});else await COL.doc('google').delete()}catch(e){toast('Saved on this device. It could not be saved to your account just now.')}}}
+const gsNewKey=()=>{const r=new Uint8Array(24);crypto.getRandomValues(r);return btoa(String.fromCharCode(...r)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const GS_RELAY_URL=/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/exec$/;
 async function gsTok(k){if(CTGoogle.token())return true;try{await CTGoogle.connect();return true}catch(e){toast(e&&e.code==='auth'?String(e.message||'Google sign-in did not finish.'):gsErr(e,k));gsRefresh();return false}}
-function gsSheet(v){const{k,x}=gsItem(v);if(!x)return;const g=x.g,M=GMIME[k],busy=GS.busy.has(x.id),G=window.CTGoogle,on=G&&G.configured()&&G.supported(),tok=on&&G.token();if(on)G.load().catch(()=>{});
- const acct=!on?`<p class="note">${!G?'Google sync did not load. Check the connection and reopen the app.':!G.configured()?'Google sync needs a one-time setup in this copy of the app (a Google sign-in ID from its owner). After that, everyone just signs in.':'Google does not allow its sign-in inside this app. Open Campaign Table in a browser such as Chrome to link and sync; links made there keep syncing wherever it runs in a browser.'}</p>`
-  :tok||G.wasConnected()?`<p class="note">Google${G.email()?': '+esc(G.email()):''}${tok?'':' · paused until your next tap'} <button type="button" class="sm ghost" data-a="slGsOut" data-v="${esc(v)}">Disconnect</button></p>`
-  :`<button type="button" class="pri" style="width:100%;margin-bottom:10px" data-a="slGsConnect" data-v="${esc(v)}">Connect Google</button><p class="note">The app only gets the files it makes and the ones you pick, nothing else in your Drive.</p>`;
+function gsLinkSheet(v){const r=CTGoogle.relay()||{},acct=gsAcct();
+ sheet(`<h2 id="bsT">Link your Google once</h2><div id="gsLinkSheet" data-v="${esc(v)}"><p>A small script in your own Google account lets Campaign Table reach your Google Docs and Slides from <b>every device signed in to your Campaign Table account</b>, school Chromebook and Press Play included, with no Google sign-in on them. It's free.</p>
+ ${acct?'':'<p class="note" style="color:var(--bad,#b3302a)">Sign in to your Campaign Table account first (Settings, Your account) so your other devices get the link too.</p>'}
+ <p class="note">Do this on a phone or computer where you're signed in to your <b>personal</b> Google. Chrome on a phone works; turn on "Desktop site" in its menu if the editor looks cramped.</p>
+ <ol class="note" style="padding-left:20px;line-height:1.5"><li>Tap <b>Copy the script</b> below.</li>
+ <li>Open <b>script.google.com</b> and tap <b>New project</b>.</li>
+ <li>Select everything in the editor, paste, and tap <b>Save</b>.</li>
+ <li>On the left, next to <b>Services</b>, tap <b>+</b>, pick <b>Drive API</b> and tap <b>Add</b>.</li>
+ <li>Tap <b>Deploy</b>, <b>New deployment</b>, the gear, <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then <b>Deploy</b>.</li>
+ <li>Tap <b>Authorize access</b> and pick your personal Google. Google warns it hasn't checked this app, because the script is your own: tap <b>Advanced</b>, <b>Go to Untitled project</b>, then <b>Allow</b>.</li>
+ <li>Copy the <b>Web app URL</b>, paste it below and tap <b>Save link</b>.</li></ol>
+ <button type="button" class="pri" style="width:100%" data-a="slGsCopy" data-v="${esc(v)}">Copy the script</button><div id="gsCode"></div>
+ <label class="f" style="margin-top:10px">Web app URL<input id="gsRelayUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" value="${esc(r.url||'')}"></label>
+ <button type="button" style="width:100%" data-a="slGsSaveLink" data-v="${esc(v)}">Save link</button>
+ <p class="note">The script only answers Campaign Table's key and only calls Google Drive, Docs and Slides. To turn it off later: Deploy, Manage deployments, Archive.</p></div>
+ <button type="button" class="ghost" style="width:100%;margin-top:6px" data-a="slGsMenu" data-v="${esc(v)}">Back</button>`)}
+function gsSheet(v){const{k,x}=gsItem(v);if(!x)return;const g=x.g,M=GMIME[k],busy=GS.busy.has(x.id),G=window.CTGoogle,rel=!!(G&&G.relayOn()),on=G&&G.configured()&&G.supported(),tok=on&&G.token();if(on&&!rel)G.load().catch(()=>{});
+ const setupBtn=(cls,txt)=>`<button type="button" class="${cls}" style="width:100%;margin-bottom:8px" data-a="slGsLinkSetup" data-v="${esc(v)}">${txt}</button>`;
+ const acct=!G?'<p class="note">Google sync did not load. Check the connection and reopen the app.</p>'
+  :rel?`<p class="note">Google${G.email()?': '+esc(G.email()):''}, through your Google link on every device signed in to your account. <button type="button" class="sm ghost" data-a="slGsLinkSetup" data-v="${esc(v)}">Change</button> <button type="button" class="sm ghost" data-a="slGsLinkOff" data-v="${esc(v)}">Remove link</button></p>`
+  :!on?`${setupBtn('pri','Link your Google once, for every device')}<p class="note">This device can't open Google's sign-in (a school or work device, or an app that blocks it), so use a Google link set up from your phone.</p>`
+  :tok||G.wasConnected()?`<p class="note">Google${G.email()?': '+esc(G.email()):''}${tok?'':' · paused until your next tap'} <button type="button" class="sm ghost" data-a="slGsSwap" data-v="${esc(v)}">Use another account</button> <button type="button" class="sm ghost" data-a="slGsOut" data-v="${esc(v)}">Disconnect</button></p>${setupBtn('ghost','Link Google for all your devices instead')}`
+  :`${setupBtn('pri','Link your Google once, for every device')}<button type="button" style="width:100%;margin-bottom:8px" data-a="slGsConnect" data-v="${esc(v)}">Connect Google on this device only</button><p class="note">The Google link works on every device signed in to your Campaign Table account, including ones that can't open Google's sign-in, and never asks again. Connecting on this device only asks Google which account to use, and renews with a tap each hour.</p>`;
  sheet(`<h2 id="bsT">${M.app} sync</h2><div id="gsSheet" data-v="${esc(v)}">${acct}${g?`<p><a href="${esc(g.url||gsUrl(k,g.id))}" target="_blank" rel="noopener">Open the ${M.what} ↗</a></p>
  <p class="note" aria-live="polite">${busy?esc(g.msg||'Syncing…'):g.at?'Last synced '+new Date(g.at).toLocaleString():'Not synced yet.'}${g.msg&&!busy?'<br>'+esc(g.msg):''}</p>
  ${g.held?`<div class="row" style="margin-bottom:8px"><button type="button" class="grow" data-a="slGsKeep" data-v="${esc(v)}" ${busy||!on?'disabled':''}>Keep this copy</button><button type="button" class="grow" data-a="slGsTake" data-v="${esc(v)}" ${busy||!on?'disabled':''}>Use the Google copy</button></div>`:''}
  <div class="row"><button type="button" class="pri grow" data-a="slGsNow" data-v="${esc(v)}" ${busy||!on||g.held?'disabled':''}>Sync now</button><button type="button" class="grow" data-a="slGsAuto" data-v="${esc(v)}" aria-pressed="${g.auto!==false}">Auto sync ${g.auto!==false?'on':'off'}</button></div>
  <button type="button" class="ghost" style="width:100%;margin-top:8px" data-a="slGsUnlink" data-v="${esc(v)}">Stop syncing (the Google copy stays)</button>`
  :on?`<p>Keep “${esc(x.title||'Untitled')}” in step with ${M.app}: changes here go to Google, and changes made in Google come back here.</p><button type="button" class="pri" style="width:100%" data-a="slGsCreate" data-v="${esc(v)}">Make a new ${M.what}</button>
- <button type="button" style="width:100%;margin-top:8px" data-a="slGsPick" data-v="${esc(v)}">Choose one from Google Drive</button>
- <label class="f" style="margin-top:10px">Or paste its link<input id="gsUrl" placeholder="docs.google.com/…" inputmode="url"></label>`:''}
+ ${rel?'':`<button type="button" style="width:100%;margin-top:8px" data-a="slGsPick" data-v="${esc(v)}">Choose one from Google Drive</button>`}
+ <label class="f" style="margin-top:10px">${rel?'Or use one you already have: paste its link':'Or paste its link'}<input id="gsUrl" placeholder="docs.google.com/…" inputmode="url"></label>${rel?`<button type="button" style="width:100%" data-a="slGsPaste" data-v="${esc(v)}">Link it</button>`:''}`:''}
  <p class="note">A sync never overwrites a copy that changed on the other side since the last sync. If both changed, it waits for you to choose, and Google keeps its version history (File, Version history).${k==='deck'?' Text, boxes, pictures, backgrounds and speaker notes go both ways.':' Headings, bold, sizes, colours, lists, tables, boxes and tabs go both ways.'}</p></div><button type="button" class="ghost" style="width:100%;margin-top:6px" data-a="close">Done</button>`)}
-function gsRefresh(){const s=$('#gsSheet');if(s){const f=document.activeElement&&document.activeElement.id==='gsUrl'?$('#gsUrl').value:null;if(f!=null)return;gsSheet(s.dataset.v)}
+function gsRefresh(){const s=$('#gsSheet');if(s){const a=document.activeElement;if(a&&(a.id==='gsUrl')&&a.value)return;gsSheet(s.dataset.v)}
  document.querySelectorAll('[data-a=slGsMenu]').forEach(b=>{const{x}=gsItem(b.dataset.v);if(x)b.textContent='G'+gsMark(x)})}
 const gsMark=x=>x.g?(x.g.held||x.g.err?' ⚠':' ✓'):'';
 async function gsLink(k,x,id,url){x.g={id,url:url&&/^https:\/\/docs\.google\.com\//.test(url)?url:gsUrl(k,id),at:0,ver:null,auto:true};save();gsSheet(k+':'+x.id);await gsSync(k,x,'first')}
 async function gsAct(a,v){const{k,x}=gsItem(v);if(!x)return;
- if(a==='slGsMenu'){gsSheet(v);return}
+ if(a==='slGsMenu'){gsSheet(v);gsRelayLoad().then(()=>{if($('#gsSheet'))gsSheet(v)});return}
+ if(a==='slGsLinkSetup'){gsLinkSheet(v);return}
+ if(a==='slGsCopy'){let r=CTGoogle.relay();if(!r||!r.key){r={url:'',key:gsNewKey(),email:''};await gsRelaySave(r)}
+  let code='';try{const res=await fetch('google-relay.gs',{cache:'no-cache'});code=await res.text()}catch(e){}
+  if(!/__CAMPAIGN_TABLE_KEY__/.test(code)){toast('The script could not be loaded. Check the connection and try again.');return}
+  code=code.replace('__CAMPAIGN_TABLE_KEY__',r.key);let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+  const box=$('#gsCode');if(box)box.innerHTML=ok?'<p class="note">Copied. Now paste it into a new project at script.google.com.</p>':`<p class="note">Copying is blocked here. Select all of this and copy it:</p><textarea readonly rows="6" style="width:100%;font:12px monospace">${esc(code)}</textarea>`;
+  if(ok)toast('Script copied');return}
+ if(a==='slGsSaveLink'){const u=($('#gsRelayUrl')?.value||'').trim().replace(/\?.*$/,''),r=CTGoogle.relay();
+  if(!GS_RELAY_URL.test(u)){toast('Paste the Web app URL: it starts with https://script.google.com/ and ends with /exec.');return}
+  if(!r||!r.key){toast('Tap Copy the script first, then deploy that script.');return}
+  const b=$('#gsLinkSheet button[data-a=slGsSaveLink]');if(b){b.disabled=true;b.textContent='Checking the link…'}
+  const prev=r.url;CTGoogle.setRelay({url:u,key:r.key});
+  try{const email=await CTGoogle.relayWho();await gsRelaySave({url:u,key:r.key,email});GS.ct=null;GS.lastPoll=0;gsSheet(v);toast('Google linked'+(email?': '+email:'')+'. Every device signed in to your account uses it now.')}
+  catch(e){CTGoogle.setRelay({url:prev,key:r.key});if(b){b.disabled=false;b.textContent='Save link'}toast(e&&e.message?String(e.message):'That link did not answer. Check the deployment and try again.')}return}
+ if(a==='slGsLinkOff'){if(await ask('Remove your Google link?','Syncing stops on all your devices until you link Google again. Your docs, decks and the Google copies stay as they are. The script stays in your Google account until you archive it there.')){await gsRelaySave(null);toast('Google link removed.')}gsSheet(v);return}
  if(a==='slGsConnect'){if(await gsTok(k))gsSheet(v);return}
+ if(a==='slGsSwap'){try{await CTGoogle.connect(true);GS.ct=null;gsSheet(v)}catch(e){toast(e&&e.code==='auth'?String(e.message||'Google sign-in did not finish.'):gsErr(e,k));gsSheet(v)}return}
  if(a==='slGsOut'){CTGoogle.disconnect();gsSheet(v);toast('Disconnected from Google. Linked items stay linked.');return}
  if(a==='slGsAuto'){if(x.g){x.g.auto=x.g.auto===false;if(x.g.auto){x.g.err=0;GS.lastPoll=0}save();gsSheet(v)}return}
  if(a==='slGsUnlink'){delete x.g;save();gsSheet(v);gsRefresh();toast('Stopped syncing. The Google copy is still in your Drive.');return}
@@ -2683,7 +2727,9 @@ async function gsAct(a,v){const{k,x}=gsItem(v);if(!x)return;
   catch(e){gsSheet(v);toast(gsErr(e,k))}return}
  if(a==='slGsPick'||a==='slGsPaste'){const u=($('#gsUrl')?.value||'').trim(),m=u.match(/\/(document|presentation)\/d\/([\w-]{20,})/)||u.match(/^([\w-]{25,})$/),id=m&&(m[2]||m[1]);
   if(u&&(!id||(m[2]&&m[1]!==GMIME[k].path))){toast(`Paste the link of a ${GMIME[k].what}.`);return}
-  // Google only lets the app open a file you chose in its picker, so a pasted link opens the picker on that file.
+  // Through your Google link the script can open any of your files, so a pasted link is enough.
+  if(CTGoogle.relayOn()){if(!id){toast(`Paste the link of a ${GMIME[k].what}.`);return}await gsLink(k,x,id,'');return}
+  // Signed in on this device, Google only lets the app open a file you chose in its picker, so a pasted link opens the picker on that file.
   try{const f=await CTGoogle.pick({kind:k,fileId:id||''});if(!f)return;await gsLink(k,x,f.id,f.url)}catch(e){toast(gsErr(e,k));gsSheet(v)}return}}
 
 /* ---------- files: PDFs, pictures and anything else, kept outside the campaign ---------- */

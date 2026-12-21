@@ -8,6 +8,8 @@ Docs, slides and fillable PDFs share one Documents section, and a player kit cov
 Split screen shows any two sections side by side, and "Another document" puts a second doc, PDF, character sheet or slides beside the one already open.
 
 In a doc or slide, the black d20 button opens a tray that drops dice, checks, weapons, names and boxes in at the cursor, with a legend of what turns into a tap-to-roll link.
+Typing `/` there does the same without leaving the keyboard (`/h1`, `/read`, `/perc 15`, `/2d6+3`, `/owlbear`), and `# `, `## ` and `### ` make headings.
+`?` lists every keyboard shortcut, including single keys for sections, dice and the next turn when nothing is being typed.
 
 ## Use it
 

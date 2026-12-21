@@ -1590,9 +1590,7 @@ const DIE_ART=(()=>{const P=(r,a)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a
   mk=(out,faces,x,y,fs)=>({x,y,fs,svg:`<polygon class="db" points="${S(out)}"/><g class="de">${faces.join('')}</g>`}),
   o12=[...Array(10)].map((_,i)=>P(47,-90+36*i)),i12=[...Array(5)].map((_,i)=>P(29,-90+72*i)),s12=[-.06,-.3,-.44,-.24,.24],
   o20=[...Array(6)].map((_,i)=>P(48,-90+60*i)),[a,b,c]=[P(30,-90),P(30,30),P(30,150)];
- return{4:mk([[46,5],[97,72],[77,95],[4,84]],[F(.14,[46,5],[77,95],[4,84]),F(-.34,[46,5],[97,72],[77,95])],43,66,34),
-  6:mk([[8,28],[28,8],[92,8],[92,72],[72,92],[8,92]],[F(.1,[8,28],[72,28],[72,92],[8,92]),F(.36,[8,28],[28,8],[92,8],[72,28]),F(-.32,[72,28],[92,8],[92,72],[72,92])],40,60,44),
-  8:mk([[50,3],[92,26],[92,75],[50,97],[8,75],[8,26]],[F(.12,[50,3],[92,75],[8,75]),F(.32,[50,3],[8,26],[8,75]),F(-.2,[50,3],[92,26],[92,75]),F(-.4,[8,75],[92,75],[50,97])],50,53,36),
+ return{8:mk([[50,3],[92,26],[92,75],[50,97],[8,75],[8,26]],[F(.12,[50,3],[92,75],[8,75]),F(.32,[50,3],[8,26],[8,75]),F(-.2,[50,3],[92,26],[92,75]),F(-.4,[8,75],[92,75],[50,97])],50,53,36),
   10:mk([[50,3],[96,42],[96,58],[50,97],[4,58],[4,42]],[F(.14,[50,3],[79,57],[50,71],[21,57]),F(.3,[50,3],[21,57],[4,58],[4,42]),F(-.16,[50,3],[79,57],[96,58],[96,42]),F(-.24,[21,57],[50,71],[50,97],[4,58]),F(-.42,[79,57],[50,71],[50,97],[96,58])],50,46,30),
   12:mk(o12,[F(.14,...i12),...i12.map((p,k)=>F(s12[k],p,o12[2*k],o12[2*k+1],o12[(2*k+2)%10],i12[(k+1)%5]))],50,51,34),
   20:mk(o20,[F(.14,a,b,c),F(-.12,a,b,o20[1]),F(-.36,b,c,o20[3]),F(.18,c,a,o20[5]),F(.36,a,o20[0],o20[5]),F(.1,a,o20[0],o20[1]),F(-.28,b,o20[1],o20[2]),F(-.42,b,o20[2],o20[3]),F(-.3,c,o20[3],o20[4]),F(.04,c,o20[4],o20[5])],50,53,25),
@@ -1604,6 +1602,7 @@ DIE_ART[100]=(()=>{const R=47,D=Math.PI/180,sh=(x,y,z)=>-.5*x-.62*y+.6*z,f=[],el
  return{x:50,y:50.5,fs:27,svg:`<circle class="db" cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="48" fill="#000" fill-opacity=".3"/><g class="de">${f.join('')}<circle cx="50" cy="50" r="19.5" fill="#fff" fill-opacity=".2"/></g>`}})();
 // The less common dice, worked out from the real ones: d7 pentagonal prism, d9 and d11 balls with flats cut in, d16 two eight-sided pyramids base to base,
 // d24 deltoidal icositetrahedron and d60 deltoidal hexecontahedron (kite faces), d30 rhombic triacontahedron, d3 a rounded three-sided bar.
+// Every die faces forward. The ones that would look flat that way (d3, d4, d6, d7) are tipped back a little to show their depth.
 // A solid is given by which way its faces point: [x,y,z,distance from the middle,1 if it only rounds an edge]. The first face is the one that is up.
 Object.assign(DIE_ART,(()=>{const D=Math.PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=([x,y,z])=>{const l=Math.hypot(x,y,z);return[x/l,y/l,z/l]},f1=n=>+n.toFixed(1),
   turn=(v,ax,deg)=>{const c=Math.cos(deg*D),s=Math.sin(deg*D),[x,y,z]=v;return ax==='x'?[x,y*c-z*s,y*s+z*c]:ax==='y'?[x*c+z*s,y,z*c-x*s]:[x*c-y*s,x*s+y*c,z]},
@@ -1615,24 +1614,27 @@ Object.assign(DIE_ART,(()=>{const D=Math.PI/180,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a
     for(const q of P){if(q===p)continue;const h=[];g.forEach((a,i)=>{const b=g[(i+1)%g.length],A=dot(a,q.n)-q.d,B=dot(b,q.n)-q.d;if(A<=1e-9)h.push(a);if((A<-1e-9&&B>1e-9)||(A>1e-9&&B<-1e-9))h.push(a.map((x,k)=>x+(b[k]-x)*A/(A-B)))});g=h;if(!g.length)break}p.g=g});
    // turn the top face so its long corner points up, then lean the whole die
    const far=P[0].g.reduce((a,b)=>Math.hypot(b[0],b[1])>Math.hypot(a[0],a[1])+1e-6?b:a),tw=o.flat?0:-90-Math.atan2(far[1],far[0])/D+(o.twist||0),go=v=>turn(turn(turn(v,'z',tw),'x',o.lean||0),'y',o.yaw||0);
-   P=P.map(p=>({...p,n:go(p.n),g:p.g.map(go)})).filter(p=>p.g.length>2&&p.n[2]>.01);const all=P.flatMap(p=>p.g),lim=k=>[Math.min(...all.map(p=>p[k])),Math.max(...all.map(p=>p[k]))],[x0,x1]=lim(0),[y0,y1]=lim(1),sc=94/Math.max(x1-x0,y1-y0),at=p=>[50+(p[0]-(x0+x1)/2)*sc,50+(p[1]-(y0+y1)/2)*sc],pts=p=>p.g.map(q=>at(q).map(f1).join(',')).join(' '),
+   P=P.map(p=>({...p,n:go(p.n),g:p.g.map(go)})).filter(p=>p.g.length>2&&p.n[2]>.01);const eye=o.eye||0,per=p=>{const k=eye?eye/(eye-p[2]):1;return[p[0]*k,p[1]*k]},all=P.flatMap(p=>p.g.map(per)),lim=k=>[Math.min(...all.map(p=>p[k])),Math.max(...all.map(p=>p[k]))],[x0,x1]=lim(0),[y0,y1]=lim(1),sc=94/Math.max(x1-x0,y1-y0),at=q=>{const p=per(q);return[50+(p[0]-(x0+x1)/2)*sc,50+(p[1]-(y0+y1)/2)*sc]},pts=p=>p.g.map(q=>at(q).map(f1).join(',')).join(' '),
     c=at(P[0].g.reduce((a,b)=>a.map((x,i)=>x+b[i]/P[0].g.length),[0,0,0]));
-   return{x:f1(c[0]+(o.dx||0)),y:f1(c[1]+(o.dy||0)),fs:o.fs,edge:o.edge,svg:P.map(p=>`<polygon class="db" points="${pts(p)}"/>`).join('')+`<g class="de">${P.map((p,i)=>`<polygon points="${pts(p)}" ${i?fill(p.n):'fill="#fff" fill-opacity=".15"'}${p.soft?' stroke="none" style="stroke:none"':''}/>`).join('')}</g>`}},
+   return{top:P[0].g.map(at),sy:Math.cos((o.lean||0)*D),x:f1(c[0]+(o.dx||0)),y:f1(c[1]+(o.dy||0)),fs:o.fs,edge:o.edge,svg:P.map(p=>`<polygon class="db" points="${pts(p)}"/>`).join('')+`<g class="de">${P.map((p,i)=>`<polygon points="${pts(p)}" ${i?fill(p.n):'fill="#fff" fill-opacity=".15"'}${p.soft?' stroke="none" style="stroke:none"':''}/>`).join('')}</g>`}},
   ball=(L,deg,o)=>{const R=front(L[0]),B=47,r=Math.sin(deg*D),h=Math.cos(deg*D);return{x:50,y:50.5,fs:o.fs,svg:`<circle class="db" cx="50" cy="50" r="${B}"/><circle cx="50" cy="50" r="48" fill="#000" fill-opacity=".26"/><g class="de">${L.map((v,i)=>{const n=turn(R(unit(v)),'z',o.spin||0),x=f1(50+B*h*n[0]),y=f1(50+B*h*n[1]);return n[2]<.03?'':`<ellipse cx="${x}" cy="${y}" rx="${f1(B*r*n[2])}" ry="${f1(B*r)}" transform="rotate(${Math.round(Math.atan2(n[1],n[0])/D)} ${x} ${y})" ${i?fill(n):'fill="#fff" fill-opacity=".18"'}/>`}).join('')}</g>`}},
   g=(1+Math.sqrt(5))/2,s=1+Math.SQRT2,ring=(n,f)=>[...Array(n)].map((_,i)=>f(360/n*i*D,i));
- const bar=[0,120,240].map(a=>[0,Math.sin(a*D),Math.cos(a*D),.62]);[60,180,300].forEach(m=>[-40,-24,-8,8,24,40].forEach(k=>bar.push([0,Math.sin((m+k)*D),Math.cos((m+k)*D),.88,1])));bar.push([1,0,0,1.15],[-1,0,0,1.15]);
- return{3:solid(bar,{fs:40,flat:1,lean:-34,yaw:-34}),
-  7:solid([[0,0,1,.62],[0,0,-1,.62],...ring(5,a=>[Math.sin(a),Math.cos(a),0])],{fs:40,lean:-38}),
+ const bar=[0,120,240].map(a=>[Math.sin(a*D),0,Math.cos(a*D),.62]);[60,180,300].forEach(m=>[-40,-24,-8,8,24,40].forEach(k=>bar.push([Math.sin((m+k)*D),0,Math.cos((m+k)*D),.88,1])));bar.push([0,1,0,.95],[0,-1,0,.95]);
+ return{3:solid(bar,{fs:42,flat:1,lean:-36,eye:14}),
+  4:solid([[0,0,1],[0,.9428,-1/3],[.8165,-.4714,-1/3],[-.8165,-.4714,-1/3]],{fs:32,flat:1,lean:-52}),
+  6:solid([[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]],{fs:52,flat:1,lean:-24,eye:11}),
+  7:solid([[0,0,1,.62],[0,0,-1,.62],...ring(5,a=>[Math.sin(a),Math.cos(a),0])],{fs:42,lean:-36,eye:14}),
   9:ball([[-.08,-.517,.852],[.856,-.469,-.216],[-.041,-.164,-.986],[.588,.701,-.404],[-.354,.653,.67],[-.549,.705,-.45],[-.166,-.968,-.189],[.718,.269,.642],[-.974,-.212,.078]],32,{fs:36,spin:20}),
   11:ball([[.263,-.111,.958],[-.421,.86,-.289],[.222,-.955,.198],[.389,.804,.45],[-.656,.459,.599],[.431,-.565,-.704],[-.61,-.542,.578],[-.236,.142,-.961],[.638,.542,-.546],[.973,-.153,.173],[-.826,-.412,-.384]],28,{fs:32}),
   16:solid([...ring(8,a=>[Math.sin(a),Math.cos(a),.62]),...ring(8,a=>[Math.sin(a),Math.cos(a),-.62])],{fs:24,lean:14,dy:7}),
   24:solid([...pm(1,1,s),...pm(1,s,1),...pm(s,1,1)],{fs:24}),
   30:solid([...cyc(pm(0,0,g)),...cyc(pm(.5,g/2,g*g/2))].filter((v,i,L)=>L.findIndex(w=>Math.hypot(v[0]-w[0],v[1]-w[1],v[2]-w[2])<1e-6)===i),{fs:23,twist:90}),
   60:solid([...cyc(pm(1,1,g**3)),...cyc(pm(g*g,g,2*g)),...cyc(pm(2+g,0,g*g))],{fs:20})}})());
+const f1n=n=>+n.toFixed(1);
 const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 // what is on the top face: dots on a d6, H or T on a coin, a number on the rest
-function dieFace(d,v){const A=dieArt(d);if(d.s===6&&!d.lab&&PIPS[v])return PIPS[v].map(i=>`<circle cx="${A.x+(i%3-1)*18}" cy="${A.y+(Math.floor(i/3)-1)*18}" r="6.2"/>`).join('');
- if(d.s===4&&!d.lab){const o=[1,2,3,4].filter(n=>n!==+v),T=(x,y,n,f,a,c)=>`<text transform="translate(${x} ${y}) rotate(${a})" font-size="${f}" text-anchor="middle" dominant-baseline="central"${c}>${n}</text>`,dim=' fill-opacity=".72"';return T(43.5,40,v,30,3,'')+T(23,74,o[0],17,-115,dim)+T(63.5,80,o[1],17,122,dim)}
+function dieFace(d,v){const A=dieArt(d);if(d.s===6&&!d.lab&&PIPS[v])return PIPS[v].map(i=>`<ellipse cx="${A.x+(i%3-1)*22}" cy="${f1n(A.y+(Math.floor(i/3)-1)*22*A.sy)}" rx="8" ry="${f1n(8*A.sy)}"/>`).join('');
+ if(d.s===4&&!d.lab){const o=[1,2,3,4].filter(n=>n!==+v),V=A.top.slice().sort((a,b)=>a[1]-b[1]),[L,R]=V[1][0]<V[2][0]?[V[1],V[2]]:[V[2],V[1]],T=(p,k,n,f,a,c)=>`<text transform="translate(${f1n(A.x+(p[0]-A.x)*k)} ${f1n(A.y+(p[1]-A.y)*k)}) rotate(${a})" font-size="${f}" text-anchor="middle" dominant-baseline="central"${c}>${n}</text>`,dim=' fill-opacity=".72"';return T(V[0],.2,v,A.fs,0,'')+T(L,.62,o[0],17,-120,dim)+T(R,.62,o[1],17,120,dim)}
  const t=isCoin(d)?(v===1?'H':'T'):String(v),fs=t.length>2?A.fs*.8:t.length===1&&A.fs<34?A.fs*1.15:A.fs;return `<text x="${A.x}" y="${A.y}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central"${/^[69]$/.test(t)&&d.s>6?' text-decoration="underline"':''}>${esc(t)}</text>`}
 const dieSvg=(d,v)=>`<svg class="die${isCoin(d)?' coin':''}" viewBox="0 0 100 100" aria-hidden="true">${dieArt(d).svg}<g class="dn">${v==null?'':dieFace(d,v)}</g></svg>`;
 let rollT=null,rollRAF=0;

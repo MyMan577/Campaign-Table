@@ -194,9 +194,9 @@ body.splitmode main{padding-bottom:0}body.splitmode .fab{bottom:calc(140px + env
 body.dtrayon .fab{display:none!important}body.dtrayon main{padding-bottom:calc(var(--trayh) + 90px)!important}
 @media(max-width:819px){.gtb:is([aria-label="Formatting"],[aria-label="Slide formatting"])>.dndbtn{display:inline-grid!important}body.dtrayon .gtb{position:fixed!important;top:auto!important;left:6px;right:6px;bottom:calc(var(--trayh) + var(--kb,0px) + 6px)!important;z-index:17;margin:0}body.dtrayon .bnav{display:none!important}.dt-tabs button{padding:4px 8px}}
 </style>
-<style id="dicex">.die{display:block;width:100%;height:100%;overflow:visible;--die:#6a35d6}.die .db{fill:var(--die);stroke:var(--die);stroke-width:3;stroke-linejoin:round}.die .de polygon{stroke:#fff;stroke-opacity:.38;stroke-width:1.1;stroke-linejoin:round}.die .dn{fill:#fff;font-family:Alegreya,Georgia,serif;font-weight:800;font-variant-numeric:lining-nums}.die.coin{--die:#d9a21b}.die.coin .dn{fill:#5a3c00}
+<style id="dicex">.die{display:block;width:100%;height:100%;overflow:visible;--die:#6a35d6}.die .db{fill:var(--die);stroke:var(--die);stroke-width:3;stroke-linejoin:round}.die .de :is(polygon,ellipse,circle){stroke:#fff;stroke-opacity:.38;stroke-width:1.1;stroke-linejoin:round}.die .dn{fill:#fff;font-family:Alegreya,Georgia,serif;font-weight:800;font-variant-numeric:lining-nums}.die.coin{--die:#d9a21b}.die.coin .dn{fill:#5a3c00}
 .rf-die.ex .die{--die:#e0661a}.rollfx.done.crit .die{--die:#c98a00}.rollfx.done.fail .die{--die:#b3302a}.rollfx .rf-die.drop .die{--die:#8d869b;opacity:.6}
-.rollfx .rf-dice{gap:24px 14px;margin-bottom:22px}.rollfx .rf-die{width:78px;height:78px}.rollfx .rf-die.landed{filter:drop-shadow(0 5px 4px rgba(20,10,40,.35))}.rollfx .rf-die small{bottom:-19px;font-size:12px}
+.rollfx .rf-dice{gap:24px 14px;margin-bottom:22px}.rollfx .rf-die{width:78px;height:78px}.rollfx .rf-die.ball{width:92px;height:92px}.rollfx .rf-die.landed{filter:drop-shadow(0 5px 4px rgba(20,10,40,.35))}.rollfx .rf-die small{bottom:-19px;font-size:12px}
 .dicepad .dcell .dface{min-height:88px;padding:8px 22px 5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;line-height:1.1;font-variant-numeric:lining-nums}.dcell .dface .die{width:50px;height:50px;flex:none;filter:drop-shadow(0 3px 2px rgba(20,10,40,.3))}.dcell .dface:active .die{transform:rotate(-14deg) scale(.94)}</style>
 <style id="rollx">.rollfx:not(.done) :is(.rf-det,.rf-tag,.rf-burst){visibility:hidden}.rollfx:not(.done) .rf-card{border-color:var(--act)!important;box-shadow:0 18px 40px rgba(0,0,0,.45)!important;animation:none}.scrim:has(~ .rollfx:not(.done)) :is(.big,.big+.tag){visibility:hidden}</style>
 <style id="mobx">.dbmore,.aab,.mshow{display:none}
@@ -1597,7 +1597,11 @@ const DIE_ART=(()=>{const P=(r,a)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a
   12:mk(o12,[F(.14,...i12),...i12.map((p,k)=>F(s12[k],p,o12[2*k],o12[2*k+1],o12[(2*k+2)%10],i12[(k+1)%5]))],50,51,34),
   20:mk(o20,[F(.14,a,b,c),F(-.12,a,b,o20[1]),F(-.36,b,c,o20[3]),F(.18,c,a,o20[5]),F(.36,a,o20[0],o20[5]),F(.1,a,o20[0],o20[1]),F(-.28,b,o20[1],o20[2]),F(-.42,b,o20[2],o20[3]),F(-.3,c,o20[3],o20[4]),F(.04,c,o20[4],o20[5])],50,53,25),
   2:{x:50,y:51,fs:42,svg:'<circle class="db" cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="46" fill="#000" fill-opacity=".22"/><circle cx="49" cy="48" r="43" fill="#fff" fill-opacity=".26"/><circle cx="50" cy="50" r="35" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2.5"/>'}}})();
-const isCoin=d=>d.s===2&&!d.lab,dieArt=d=>DIE_ART[d.lab?6:({3:6,5:10,100:10})[d.s]||d.s]||DIE_ART[20];
+const isCoin=d=>d.s===2&&!d.lab,dieArt=d=>DIE_ART[d.lab?6:({3:6,5:10})[d.s]||d.s]||DIE_ART[20];
+// a d100 is a ball covered in small round flats: rings of them round the one that is up, each shaded by how it faces the light
+DIE_ART[100]=(()=>{const R=47,D=Math.PI/180,sh=(x,y,z)=>-.5*x-.62*y+.6*z,f=[],el=(th,ph,r)=>{const x=Math.sin(th)*Math.cos(ph),y=Math.sin(th)*Math.sin(ph),z=Math.cos(th),l=sh(x,y,z),o=l>.35?(l-.35)*.75:(l-.35)*.62;f.push(`<ellipse cx="${(50+R*x).toFixed(1)}" cy="${(50+R*y).toFixed(1)}" rx="${(R*r*Math.max(z,.12)).toFixed(1)}" ry="${(R*r).toFixed(1)}" transform="rotate(${(ph/D).toFixed(0)} ${(50+R*x).toFixed(1)} ${(50+R*y).toFixed(1)})" fill="${o<0?'#000':'#fff'}" fill-opacity="${Math.abs(o).toFixed(2)}"/>`)};
+ [33,47,61,75].forEach((a,k)=>{const n=Math.round(2*Math.PI*Math.sin(a*D)/(14.6*D));for(let i=0;i<n;i++)el(a*D,2*Math.PI*(i+(k%2)/2)/n,.118)});
+ return{x:50,y:50.5,fs:27,svg:`<circle class="db" cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="48" fill="#000" fill-opacity=".3"/><g class="de">${f.join('')}<circle cx="50" cy="50" r="19.5" fill="#fff" fill-opacity=".2"/></g>`}})();
 const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 // what is on the top face: dots on a d6, H or T on a coin, a number on the rest
 function dieFace(d,v){const A=dieArt(d);if(d.s===6&&!d.lab&&PIPS[v])return PIPS[v].map(i=>`<circle cx="${A.x+(i%3-1)*18}" cy="${A.y+(Math.floor(i/3)-1)*18}" r="6.2"/>`).join('');
@@ -1608,7 +1612,7 @@ let rollT=null,rollRAF=0;
 function showRoll(r){if(!r)return;let o=$('#rollfx');if(o)o.remove();clearTimeout(rollT);cancelAnimationFrame(rollRAF);
  const D=(r.dice||[]).slice(0,12),more=(r.dice||[]).length-D.length,calm=CALM();
  o=document.createElement('div');o.id='rollfx';o.className='rollfx'+(r.nat?' '+r.nat:'')+(calm?' done':'');o.setAttribute('role','status');o.setAttribute('aria-live','assertive');
- o.innerHTML=`<div class="rf-card"><div class="rf-dice">${D.map((d,i)=>`<div class="rf-die${d.ex?' ex':''}${d.drop?' drop':''}">${dieSvg(d,calm?d.v:null)}<small>${d.lab||'d'+d.s}</small></div>`).join('')}${more>0?`<div class="rf-more">+${more}</div>`:''}</div>
+ o.innerHTML=`<div class="rf-card"><div class="rf-dice">${D.map((d,i)=>`<div class="rf-die${d.s===100&&!d.lab?' ball':''}${d.ex?' ex':''}${d.drop?' drop':''}">${dieSvg(d,calm?d.v:null)}<small>${d.lab||'d'+d.s}</small></div>`).join('')}${more>0?`<div class="rf-more">+${more}</div>`:''}</div>
  <div class="rf-total num">${calm?esc(r.total):''}</div><div class="rf-det">${esc(r.detail)}</div>${r.nat==='crit'?'<div class="rf-burst">'+'<i></i>'.repeat(12)+'</div>':''}${r.nat?`<div class="rf-tag">${r.nat==='crit'?'Natural 20!':'Natural 1…'}</div>`:''}<div class="rf-hint">Tap to close</div></div>`;
  o.addEventListener('click',()=>{cancelAnimationFrame(rollRAF);o.classList.add('out');setTimeout(()=>o.remove(),200)});document.body.appendChild(o);
  if(calm){rollT=setTimeout(()=>o.remove(),2200);return}

@@ -2652,8 +2652,8 @@ window.CTGoogle&&CTGoogle.onChange(()=>{GS.lastPoll=0;gsRefresh()});
 async function gsTok(k){if(CTGoogle.token())return true;try{await CTGoogle.connect();return true}catch(e){toast(e&&e.code==='auth'?String(e.message||'Google sign-in did not finish.'):gsErr(e,k));gsRefresh();return false}}
 function gsSheet(v){const{k,x}=gsItem(v);if(!x)return;const g=x.g,M=GMIME[k],busy=GS.busy.has(x.id),G=window.CTGoogle,on=G&&G.configured()&&G.supported(),tok=on&&G.token();if(on)G.load().catch(()=>{});
  const acct=!on?`<p class="note">${!G?'Google sync did not load. Check the connection and reopen the app.':!G.configured()?'Google sync needs a one-time setup in this copy of the app (a Google sign-in ID from its owner). After that, everyone just signs in.':'Google does not allow its sign-in inside this app. Open Campaign Table in a browser such as Chrome to link and sync; links made there keep syncing wherever it runs in a browser.'}</p>`
-  :tok||G.wasConnected()?`<p class="note">Google${G.email()?': '+esc(G.email()):''}${tok?'':' · paused until your next tap'} <button type="button" class="sm ghost" data-a="slGsOut" data-v="${esc(v)}">Disconnect</button></p>`
-  :`<button type="button" class="pri" style="width:100%;margin-bottom:10px" data-a="slGsConnect" data-v="${esc(v)}">Connect Google</button><p class="note">The app only gets the files it makes and the ones you pick, nothing else in your Drive.</p>`;
+  :tok||G.wasConnected()?`<p class="note">Google${G.email()?': '+esc(G.email()):''}${tok?'':' · paused until your next tap'} <button type="button" class="sm ghost" data-a="slGsSwap" data-v="${esc(v)}">Use another account</button><button type="button" class="sm ghost" data-a="slGsOut" data-v="${esc(v)}">Disconnect</button></p>`
+  :`<button type="button" class="pri" style="width:100%;margin-bottom:10px" data-a="slGsConnect" data-v="${esc(v)}">Connect Google</button><p class="note">Google asks which account to use: choose “Use another account” to type a different one. The app only gets the files it makes and the ones you pick, nothing else in your Drive.</p>`;
  sheet(`<h2 id="bsT">${M.app} sync</h2><div id="gsSheet" data-v="${esc(v)}">${acct}${g?`<p><a href="${esc(g.url||gsUrl(k,g.id))}" target="_blank" rel="noopener">Open the ${M.what} ↗</a></p>
  <p class="note" aria-live="polite">${busy?esc(g.msg||'Syncing…'):g.at?'Last synced '+new Date(g.at).toLocaleString():'Not synced yet.'}${g.msg&&!busy?'<br>'+esc(g.msg):''}</p>
  ${g.held?`<div class="row" style="margin-bottom:8px"><button type="button" class="grow" data-a="slGsKeep" data-v="${esc(v)}" ${busy||!on?'disabled':''}>Keep this copy</button><button type="button" class="grow" data-a="slGsTake" data-v="${esc(v)}" ${busy||!on?'disabled':''}>Use the Google copy</button></div>`:''}
@@ -2670,6 +2670,7 @@ async function gsLink(k,x,id,url){x.g={id,url:url&&/^https:\/\/docs\.google\.com
 async function gsAct(a,v){const{k,x}=gsItem(v);if(!x)return;
  if(a==='slGsMenu'){gsSheet(v);return}
  if(a==='slGsConnect'){if(await gsTok(k))gsSheet(v);return}
+ if(a==='slGsSwap'){try{await CTGoogle.connect(true);GS.ct=null;gsSheet(v)}catch(e){toast(e&&e.code==='auth'?String(e.message||'Google sign-in did not finish.'):gsErr(e,k));gsSheet(v)}return}
  if(a==='slGsOut'){CTGoogle.disconnect();gsSheet(v);toast('Disconnected from Google. Linked items stay linked.');return}
  if(a==='slGsAuto'){if(x.g){x.g.auto=x.g.auto===false;if(x.g.auto){x.g.err=0;GS.lastPoll=0}save();gsSheet(v)}return}
  if(a==='slGsUnlink'){delete x.g;save();gsSheet(v);gsRefresh();toast('Stopped syncing. The Google copy is still in your Drive.');return}

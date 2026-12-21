@@ -7,6 +7,8 @@ Tracks combat, party, punishment points, tarot cards, prize wheels, monsters, it
 Docs, slides and fillable PDFs share one Documents section, and a player kit covers turns, health, rests, coin and a party journal.
 Split screen shows any two sections side by side, and "Another document" puts a second doc, PDF, character sheet or slides beside the one already open.
 
+In a doc or slide, the black d20 button opens a tray that drops dice, checks, weapons, names and boxes in at the cursor, with a legend of what turns into a tap-to-roll link.
+
 ## Use it
 
 - **As an app (PWA):** open the GitHub Pages site and choose *Install app* / *Add to Home screen*. After the first visit it works offline.

@@ -241,6 +241,7 @@ body.editing .bnav,body.editing .fab{display:none!important}body.editing main{pa
   const LONG = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
   const MARKS = [
     ['ov', /^Character Overview\b/], ['pb', /^PROFICIENCY BONUS\b/], ['ac', /^ARMOR CLASS \(AC\)/], ['speed', /^SPEED\b/],
+    ['defs', /^Weaknesses & Resistances\b/i], ['weak', /^WEAKNESSES\b/], ['resist', /^RESISTANCES\b/], ['immune', /^IMMUNITIES\b/], ['hbi', /^HOMEBREW ITEMS\b/],
     ['abil', /^Ability Scores\b/], ['profsec', /^Proficiencies & Languages\b/], ['prof', /^PROFICIENCIES\b/], ['lang', /^LANGUAGES\b/],
     ['itemsec', /^Items & Gold\b/], ['gold', /^GOLD & CURRENCY\b/], ['items', /^EQUIPMENT & ITEMS\b/], ['racial', /^RACIAL TRAITS\b/],
     ['traits', /^TRAITS\b/], ['backstory', /^CHARACTER BACKSTORY\b/], ['past10', /^BACKSTORY FOR PAST 10 YEARS\b/],
@@ -248,6 +249,109 @@ body.editing .bnav,body.editing .fab{display:none!important}body.editing main{pa
   ];
   const clean = s => String(s || '').replace(/﻿/g, '').replace(/\r/g, '').replace(/\[([^\]]*)\]/g, '$1');
   const trimLines = s => s.split('\n').map(l => l.replace(/\s+$/, '').replace(/^\t+/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  /* A sheet kept as loose notes: 'Str: 10', 'Lv:5', 'AC: 16', then plain headings such as Skills, Gear or Class Abilities.
+     Returns only what it finds, or null when the text does not look like a sheet. */
+  const HEADS = [['prof', /^(?:other )?proficienc(?:y|ies)$/i], ['saves', /^sav(?:ing throws?|es)$/i], ['skills', /^skills?$/i], ['inv', /^inventory$/i], ['weapons', /^(?:weapons?|attacks?)$/i], ['gear', /^(?:gear|equipment|items|other items|adventuring gear)$/i], ['armor', /^armou?r$/i],
+    ['features', /^(?:class (?:abilities|features?)|abilities|features?(?: (?:&|and) traits)?|feats)$/i], ['racial', /^(?:racial|species|race) (?:traits?|abilities|features?)$/i], ['spells', /^(?:spells?|spell ?list|cantrips(?: (?:&|and) spells)?|magic)$/i], ['lang', /^languages?$/i], ['backstory', /^(?:back ?story|history)$/i], ['appearance', /^(?:appearance|looks)$/i], ['traits', /^(?:personality|personality traits)$/i], ['notes', /^(?:notes|other|misc)$/i]];
+  const LANGS = 'common|infernal|abyssal|celestial|draconic|dwarvish|elvish|giant|gnomish|goblin|halfling|orc|orcish|sylvan|undercommon|primordial|deep speech|thieves\'? cant|druidic'.split('|');
+  const DTY = 'acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder';
+  const near = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === b) return true; if (Math.abs(a.length - b.length) > 1 || a.length < 4) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)); };
+  const AL = { l: 'Lawful', n: 'Neutral', c: 'Chaotic', g: 'Good', e: 'Evil' };
+  function looseSheet(text, rules) {
+    const T = clean(text).split(/\n|\t/).map(l => l.replace(/[’‘]/g, "'").trim()).filter(Boolean), raw = clean(text).split(/\n|\t/).map(l => l.trim()).filter(Boolean);
+    const o = { scores: {}, classes: [], skills: [], saveProf: [], weapons: [], armor: [], spells: {}, resist: [], langs: [], extra: [] }, S = {}, left = [];
+    let cur = '', hits = 0; const put = (k, l) => (S[k] = S[k] || []).push(l), cls = rules ? Object.keys(rules.classes) : [], sps = rules ? Object.keys(rules.species) : [];
+    const FULL = { strength: 'str', dexterity: 'dex', constitution: 'con', intelligence: 'int', wisdom: 'wis', charisma: 'cha' }, abk = w => FULL[w.toLowerCase()] || w.toLowerCase().slice(0, 3);
+    T.forEach((l, i) => {
+      const R0 = raw[i], bare = l.replace(/^[#*\s]+|[*:\s]+$/g, ''), h = HEADS.find(([, re]) => re.test(bare)); let m;
+      if (h) { cur = h[0]; hits++; return; }
+      if ((m = l.match(/^(armou?r|weapons?|gear|equipment|items|skills?|sav(?:ing throws?|es)|languages?|proficiencies)\s*:\s*(\S.*)$/i))) { const k = HEADS.find(([, re]) => re.test(m[1]))[0]; if (cur !== 'prof' || !/^(armou?r|weapons?)/i.test(m[1])) { hits++; put(k, R0.replace(/^[^:]*:\s*/, '')); return; } }
+      const long = l.length > 60, free = /^(features|spells|racial|backstory|traits|scroll\d+)$/.test(cur);
+      if (!long && !free && cur !== 'saves' && cur !== 'skills') {
+        const ab = [...l.matchAll(/\b(str(?:ength)?|dex(?:terity)?|con(?:stitution)?|int(?:elligence)?|wis(?:dom)?|cha(?:risma)?)\b\s*[:=]?\s*(\d{1,2})(?!\s*(?:ft|d\d))/gi)];
+        if (ab.length) { ab.forEach(x => { const k = abk(x[1]); if (o.scores[k] == null && +x[2] > 0 && +x[2] <= 30) { o.scores[k] = +x[2]; hits++; } }); return; }
+        if ((m = l.match(/^(?:lvl?|level)\s*[:.=]?\s*(\d{1,2})\b/i))) { o.level = +m[1]; hits++; return; }
+        if ((m = l.match(/^(?:hp|hit points?)\s*[:=]?\s*(\d+)(?:\s*\/\s*(\d+))?/i))) { o.hp = +m[1]; o.maxHp = m[2] ? +m[2] : +m[1]; hits++; return; }
+        if ((m = l.match(/^(?:ac|armou?r class)\s*[:=]?\s*(\d+)/i))) { o.ac = +m[1]; hits++; return; }
+        if ((m = l.match(/^(?:pb|prof(?:iciency)?\.? bonus)\s*[:=]?\s*\+?(\d+)/i))) { o.pb = +m[1]; hits++; return; }
+        if ((m = l.match(/^speed\s*[:=]?\s*(\d+)\s*(?:'|ft\.?|feet)?(.*)$/i))) { o.speed = m[1] + ' ft' + (m[2].trim() ? m[2].replace(/^\.?\s*/, ' ') : ''); hits++; return; }
+        if ((m = l.match(/^(?:gold|gp|money)\s*[:=]?\s*(\d[\d,]*)|^(\d[\d,]*)\s*(?:gp|gold)$/i))) { o.gp = +(m[1] || m[2]).replace(/,/g, ''); hits++; return; }
+        if ((m = l.match(/^(age|height|weight|eyes?|hair|skin|gender|pronouns)\s*:\s*(.+)$/i))) { put('appearance', m[1].replace(/^./, x => x.toUpperCase()) + ': ' + R0.replace(/^[^:]*:\s*/, '')); hits++; return; }
+        if ((m = l.match(/^background\s*:\s*(.+)$/i))) { o.background = m[1]; hits++; return; }
+        if ((m = l.match(/^(?:race|species)\s*:\s*(.+)$/i))) { o.species = m[1]; hits++; return; }
+        if ((m = l.match(/^(?:alignment\s*:\s*)?([lnc])\s*\/?\s*([gne])$/i)) || (m = l.match(/^(?:alignment\s*:\s*)?(lawful|neutral|chaotic)\s+(good|neutral|evil)$/i))) { const a = AL[m[1][0].toLowerCase()], b = AL[m[2][0].toLowerCase()]; o.alignment = a === b ? a : a + ' ' + b; hits++; return; }
+        if ((m = l.match(/^spell(?:casting)?\s*(?:mod(?:ifier)?|ability)\s*[:=]?\s*(str|dex|con|int|wis|cha)/i))) { o.spellAb = m[1].toLowerCase(); hits++; return; }
+        if ((m = l.match(new RegExp('^(' + DTY + ')\\s+(?:resist(?:ance|ant)?)$', 'i'))) || (m = l.match(new RegExp('^(?:resist(?:ance|ant)?s?)(?:\\s+to|:)?\\s+(' + DTY + ')$', 'i')))) { o.resist.push(m[1].replace(/^./, x => x.toUpperCase())); hits++; return; }
+        if (/^(?:superior )?darkvision\b/i.test(l)) { put('racial', R0); hits++; return; }
+        const w = l.replace(/^languages?\s*:\s*/i, '').toLowerCase().split(/\s*[\/,]\s*|\s+and\s+/);
+        if (w.length && w.every(x => LANGS.includes(x))) { o.langs.push(...w.map(x => x.replace(/^./, y => y.toUpperCase()))); hits++; return; }
+        if (!cur || cur === 'notes') {
+          const c = cls.map(n => ({ n, m: l.match(new RegExp('^(?:class\\s*:\\s*)?(.*?)\\b' + n + '\\b\\s*(?:\\(([^)]*)\\))?\\s*(\\d+)?$', 'i')) })).find(x => x.m);
+          if (c && l.length < 45) { o.classes.push({ name: c.n, level: +c.m[3] || 0, sub: c.m[2] || '' }); const s = c.m[1].replace(/\b(?:level|lvl?)\s*\d+/i, x => { o.level = +x.match(/\d+/)[0]; return ''; }).trim(); if (s) o.species = s; hits++; return; }
+          const s = sps.find(n => n.toLowerCase() === bare.toLowerCase()); if (s) { o.species = s; hits++; return; }
+        }
+      }
+      // a short line ending in 'Moves:' or 'Scrolls:' inside another part starts a box of its own
+      if (free && l.length < 40 && /^[A-Z].*\b(moves|scrolls?|powers|boons|blessings)\s*:$/i.test(l)) { cur = 'scroll' + o.extra.length; o.extra.push({ title: R0.replace(/:$/, ''), key: cur }); return; }
+      put(cur === 'inv' ? 'gear' : cur || 'left', R0);
+    });
+    if (hits < 5) return null;
+    const M = k => S[k] || [], md = k => Math.floor(((o.scores[k] ?? 10) - 10) / 2);
+    // skills: a clear Yes, or a bonus higher than the ability alone gives
+    const pbv = o.pb || Math.ceil((o.level || 1) / 4) + 1;
+    if (rules) M('skills').forEach(l => Object.entries(rules.skills).forEach(([n, a]) => { const m = l.match(new RegExp('^(.*?)\\b' + n + '\\b(.*)$', 'i')); if (!m) return; const pre = m[1].replace(/y\s*\/\s*n/ig, ''), b = m[2].match(/^[^,;]*?([+-]\s*\d+)/), list = !b && !/y\s*\/\s*n/i.test(l) && !/\b(?:no|n)\b\s*$/i.test(pre);
+      if (/(?:\b(?:yes|y)\b|[x✓✔☑●])\s*$/i.test(pre) || (b && o.scores[a] != null && +b[1].replace(/\s/g, '') >= md(a) + pbv) || list) { if (!o.skills.includes(n)) o.skills.push(n); } }));
+    o.skillsAsked = M('skills').length > 0;
+    const cs = rules && o.classes[0] && rules.classes[o.classes[0].name];
+    const listed = M('saves').join(' ');
+    [...listed.matchAll(/\b(str|dex|con|int|wis|cha)[a-z]*\b\s*:?\s*([+-]\s*\d+)?/gi)].forEach(x => { const k = x[1].toLowerCase(); if (!x[2] || (o.scores[k] != null && +x[2].replace(/\s/g, '') >= md(k) + pbv)) if (!o.saveProf.includes(k)) o.saveProf.push(k); });
+    if (!o.saveProf.length && cs) o.saveProf = cs.saves.slice(); // none marked: the class's own two
+    // proficiencies: armour, weapons and tools sorted onto their own lines
+    const P = { Armor: [], Weapons: [], Tools: [], Other: [] }, plain = [];
+    M('prof').forEach(l => { const k = l.match(/^(armou?r|weapons?|tools?)\s*:\s*(.*)$/i); if (k) { P[/^a/i.test(k[1]) ? 'Armor' : /^w/i.test(k[1]) ? 'Weapons' : 'Tools'].push(k[2]); return; } if (l.length > 160 || /[.!?]$/.test(l)) { plain.push(l); return; } l.split(/\s*[,;]\s*/).filter(Boolean).forEach(x => P[/armou?r|shield/i.test(x) ? 'Armor' : /tools?|kit|supplies|utensils|instrument|vehicle|\bset$|lute|flute|drum/i.test(x) ? 'Tools' : /weapon|sword|bow|rapier|dagger|axe|mace|dart|sling|staff|whip|spear|hammer|scimitar|gun|pistol|musket|firearm/i.test(x) ? 'Weapons' : 'Other'].push(x.replace(/armour/i, 'armor'))); });
+    P.Other = P.Other.filter(x => { if (LANGS.includes(x.toLowerCase().replace(/’/g, "'"))) { o.langs.push(x); return false; } return true; });
+    M('lang').forEach(l => o.langs.push(...l.split(/\s*[,\/]\s*/)));
+    o.profBox = [`Armor: ${P.Armor.join(', ')}`, `Skills: ${o.skills.join(', ')}`, `Weapons: ${P.Weapons.join(', ')}`, `Tools: ${P.Tools.join(', ')}`, `Saving Throws: ${o.saveProf.map(k => Object.keys(LONG).find(n => LONG[n] === k).replace(/^./, x => x.toUpperCase())).join(', ')}`, ...(P.Other.length ? ['Other: ' + P.Other.join(', ')] : []), ...plain].join('\n');
+    o.hasProf = !!(M('prof').length || o.skills.length || o.saveProf.length);
+    const nm = l => { const q = l.match(/^(\d+)\s*x\s+/i) || l.match(/\s+x\s*(\d+)$/i); return l.replace(/^(\d+)\s*x\s+/i, '').replace(/\s+x\s*\d+$/i, '').split(/\s*:|\s+[-–—]\s+|\s*\(/)[0].trim() + (q && +q[1] > 1 ? ' ×' + q[1] : ''); };
+    M('weapons').concat(M('armor')).forEach(l => (l.includes(':') || !l.includes(',') ? [l] : l.split(/\s*,\s*/)).forEach(x => { const n = nm(x); if (n && n.length <= 40) o.weapons.push(n); }));
+    M('weapons').forEach(l => { const m = l.match(/\bammo\s*:\s*(\d+)/i); if (m) o.weapons.push((/crossbow/i.test(l) ? 'Bolts' : /bow/i.test(l) ? 'Arrows' : 'Ammunition') + (/bow/i.test(l) ? ' (20)' : '') + (m[1] !== '20' || !/bow/i.test(l) ? ' ×' + (/bow/i.test(l) ? Math.max(1, Math.round(m[1] / 20)) : m[1]) : '')); });
+    o.items = [...M('weapons'), ...M('armor'), ...M('gear')].join('\n');
+    // subclass: the line after 'Archetype' or 'Subclass', or a line that is just its name, spelling slips allowed
+    const c0 = o.classes[0] && rules ? rules.classes[o.classes[0].name] : null, F = M('features');
+    const subs = (rules ? Object.values(o.classes[0] ? { a: c0 } : rules.classes) : []).flatMap(c => (c && c.subclasses || []).map(s => s.name));
+    const subAt = x => subs.find(n => near(n.replace(/^(?:path|college|circle|oath|warrior) of (?:the )?|^the | (?:domain|sorcery)$/ig, ''), x) || near(n, x));
+    [...T].some((l, i) => { const k = l.match(/^(?:roguish |martial |monastic |sacred )?(?:archetype|subclass|domain|patron|oath|college|circle|path|tradition)\s*(?::\s*(.+))?$/i); if (!k) return false; const v = k[1] || T[i + 1] || '', s = subAt(v); if (s || v.length < 30) { o.sub = s || v; return true; } return false; });
+    if (!o.sub) { const l = T.find(x => x.length < 30 && subAt(x)); if (l) o.sub = subAt(l); }
+    o.features = F.join('\n'); o.racial = M('racial').join('\n'); o.backstory = M('backstory').join('\n'); o.appearance = M('appearance').join('\n'); o.traits = M('traits').join('\n'); o.notes = [...M('left'), ...M('notes')].join('\n');
+    // spells: every line that is a spell's name goes to its level; the wording is kept in a box
+    const all = rules && rules.spells || [], key = s => s.toLowerCase().replace(/[^a-z]/g, ''), SP = M('spells');
+    SP.forEach((l, i) => l.split(l.length < 60 ? /\s*[,;]\s*/ : /$^/).forEach(x => { const k = key(x.replace(/\(.*$/, '')); if (!k || x.length > 40) return; const s = all.find(q => key(q.name) === k); if (s || /^casting time/i.test(SP[i + 1] || '')) { const lv = s ? (+s.level ? 'l' + s.level : 'cantrips') : 'otherspells', n = s ? s.name : x.replace(/:$/, ''); (o.spells[lv] = o.spells[lv] || []).includes(n) || o.spells[lv].push(n); } }));
+    if (SP.some(l => l.length > 60) || (SP.length && !Object.keys(o.spells).length)) o.extra.unshift({ title: 'Spell details', text: SP.map(l => /^casting time/i.test(l) ? l.replace(/(?!^)(Range:|Components:|Duration:)/g, '\n$1') : l).join('\n') });
+    o.extra.forEach(x => { if (x.key) x.text = M(x.key).join('\n'); });
+    if (o.level && o.classes.length === 1) o.classes[0].level = o.level;
+    return o;
+  }
+  // puts what loose notes hold into the boxes that are still empty
+  function addLoose(out, o) {
+    const d = out.doc, blank = v => !String(v || '').replace(/^[A-Za-z &]+:\s*$/gm, '').trim(), box = (k, v) => { if (v && blank(d[k])) d[k] = v; };
+    AB6.forEach(k => { if (!out.scores[k] && o.scores[k]) out.scores[k] = o.scores[k]; });
+    if (!out.classes.length && o.classes.length) out.classes = o.classes.map(c => ({ ...c, level: c.level || o.level || 1 }));
+    else if (o.level && out.classes.length === 1 && out.classes[0].level <= 1 && o.level > 1) out.classes[0].level = o.level;
+    if (o.sub && out.classes.length && !out.classes[0].sub) out.classes[0].sub = o.sub;
+    ['species', 'background', 'ac', 'speed'].forEach(k => { if (!out[k] && o[k]) out[k] = o[k]; });
+    if (out.maxHp == null && o.maxHp) { out.hp = o.hp; out.maxHp = o.maxHp; }
+    if (!out.skills.length) out.skills = o.skills; if (!out.saveProf.length) out.saveProf = o.saveProf;
+    if (!out.gp && o.gp) { out.gp = o.gp; box('gold', o.gp + ' gp'); }
+    box('alignment', o.alignment); if (o.hasProf) box('prof', o.profBox); box('lang', [...new Set(o.langs)].join(', ')); box('items', o.items); box('features', o.features); box('racial', o.racial); box('traits', o.traits); box('backstory', o.backstory); box('appearance', o.appearance);
+    if (o.spellAb && !d.spellmod) { const m = Math.floor(((out.scores[o.spellAb] ?? 10) - 10) / 2); d.spellmod = (m < 0 ? '' : '+') + m; }
+    d.spells = d.spells || {}; Object.entries(o.spells).forEach(([k, v]) => { if (blank(d.spells[k])) d.spells[k] = v.join('\n'); });
+    if (o.resist.length) { const have = (out.resist || '').replace(/\bflame\b/i, 'Fire'), add = o.resist.filter(x => !new RegExp('\\b' + x + '\\b', 'i').test(have)); out.resist = [have, ...add].filter(Boolean).join(', '); }
+    out.own = [...(out.own || []), ...o.weapons]; d.extra.push(...o.extra.filter(x => x.text).map(({ title, text }) => ({ title, text }))); if (o.notes) d.extra.push({ title: 'Notes', text: o.notes });
+    out.loose = { skills: o.skillsAsked && !o.skills.length }; return out;
+  }
+  const AB6 = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
   function parseSheet(text, rules) {
     const lines = clean(text).split(/\n|\t/).map(l => l.replace(/\t/g, ' ').trim());
@@ -275,6 +379,7 @@ body.editing .bnav,body.editing .fab{display:none!important}body.editing main{pa
       realCls.forEach((f, i) => out.classes.push({ name: f.c.replace(/^./, x => x.toUpperCase()), level: realCls.length === nums.length ? nums[i] : (i === 0 ? (nums.length === 1 ? nums[0] : total) : 0), sub: '' }));
       out.classes = out.classes.filter(c => c.level > 0);
       if (found.some(f => /battle\s*smith/i.test(f.c))) { const a = out.classes.find(c => c.name === 'Artificer'); if (a) a.sub = 'Battle Smith'; }
+      realCls.forEach(f => { const s = head.match(new RegExp('\\b' + f.c + '\\s*\\(([^)\\d]{3,40})\\)', 'i')), c = out.classes.find(x => x.name.toLowerCase() === f.c.toLowerCase()); if (s && c && !c.sub) c.sub = s[1].trim(); });
     } else out.species = head;
     out.species = out.species.replace(/\s*\/\s*/g, ' + ').replace(/\s+/g, ' ').trim();
     parts.slice(1).forEach(p => {
@@ -285,11 +390,14 @@ body.editing .bnav,body.editing .fab{display:none!important}body.editing main{pa
     // Split into sections by markers
     const segs = {}; let cur = 'pre', extraTitle = null;
     const extras = [];
+    if (!lines.some(l => MARKS.some(([, re]) => re.test(l)))) { const o = looseSheet(lines.slice(lines.indexOf(nonEmpty[1])).join('\n'), rules);
+      if (o) { if (!realCls.length) out.species = ''; Object.assign(out, { doc: { extra: [], alignment: '', background: '', prof: '', lang: '', gold: '', items: '', racial: '', traits: '', backstory: '', past10: '', features: '', appearance: '', spellmod: '', spells: {} }, gp: 0, slotsOverride: '', own: [] }); if (!hm && !nonEmpty[0].match(/^[^:\d]{1,40}$/)) out.name = ''; out.name = out.name.replace(/^name\s*:\s*/i, ''); return addLoose(out, o); } }
     lines.slice(lines.indexOf(nonEmpty[1]) + 1).forEach(l => {
-      const hit = MARKS.find(([, re]) => re.test(l));
+      if (/^Notes:?$/i.test(l) && cur !== 'pre') { cur = 'x' + extras.length; extras.push({ title: 'Notes', key: cur, loose: true }); segs[cur] = ''; return; }
+      const inNotes = extras.some(x => x.key === cur && x.loose) && l !== l.toUpperCase(), hit = !(inNotes && !/^(Spells? & Slots|Character (Appearance|Overview)|Proficiencies & Languages|Items & Gold|Ability Scores)$/.test(l)) && MARKS.find(([, re]) => re.test(l));
       if (hit) { cur = hit[0]; const rest = l.replace(hit[1], '').trim(); segs[cur] = (segs[cur] || '') + (rest ? rest + '\n' : ''); return; }
       // a short all-caps or title-cased standalone heading we don't know starts an extra box
-      if (cur !== 'pre' && !/^(STR|DEX|CON|INT|WIS|CHA|CANTRIPS|SPELLBOOK|OTHER SPELLS|\d+(ST|ND|RD|TH) LEVEL.*)$/i.test(l) && /^[A-Z][A-Za-z '&]{2,40}$/.test(l) && !/:/.test(l) && (l === l.toUpperCase() || /^(Class Abilities|Open Palm|Prism|Sorcery Points|Sorcerous Origins)/i.test(l))) {
+      if (cur !== 'pre' && !inNotes && !/^(STR|DEX|CON|INT|WIS|CHA|CANTRIPS|SPELLBOOK|OTHER SPELLS|\d+(ST|ND|RD|TH) LEVEL.*)$/i.test(l) && /^[A-Z][A-Za-z '&]{2,40}$/.test(l) && !/:/.test(l) && (l === l.toUpperCase() || /^(Class Abilities|Open Palm|Prism|Sorcery Points|Sorcerous Origins)/i.test(l))) {
         cur = 'x' + extras.length; extras.push({ title: l, key: cur }); segs[cur] = ''; return;
       }
       segs[cur] = (segs[cur] || '') + l + '\n';
@@ -340,10 +448,18 @@ body.editing .bnav,body.editing .fab{display:none!important}body.editing main{pa
     while (slots.length && !slots[slots.length - 1]) slots.pop();
     out.slotsOverride = slots.some(Boolean) ? slots.map(x => x || 0).join(',') : '';
     // Things the template doesn't name
-    extras.forEach(x => { const body = g(x.key); if (body) out.doc.extra.push({ title: x.title, text: body }); });
+    const none = s => { s = s.replace(/\n+/g, ', '); return /^(none|n\/a|-)?$/i.test(s) ? '' : s; };
+    out.weak = none(g('weak')); out.resist = none(g('resist')); out.immune = none(g('immune'));
+    // a plain name on a line of its own is something carried, known to the rules or not
+    out.own = out.doc.items.split('\n').map(s => s.replace(/\s*\(.*\)$/, '').trim()).filter(s => /^[A-Z][A-Za-z'’ -]{2,30}$/.test(s) && s.split(' ').length < 5 && !/^(weapons?|armou?r|gear|equipment|items|inventory|other|none|misc|magic items|consumables|ammo|tools)$/i.test(s));
+    g('hbi').split('\n').filter(Boolean).forEach(l => { const [h, ...txt] = l.split(/:\s/), q = h.split(' · ').map(s => s.trim()), it = { name: q[0], text: txt.join(': ') };
+      if (!txt.length && q.slice(1).every(x => /^(common|weapon|armou?r|gear|tool)$/i.test(x))) { out.own.push(q[0]); return; }
+      q.slice(1).forEach(x => { let m; if (/^(common|uncommon|rare|very rare|legendary|artifact)$/i.test(x)) it.rarity = x; else if (x === 'attuned') it.attune = true; else if ((m = x.match(/^attack (.+)/))) it.tohit = m[1]; else if ((m = x.match(/^AC (.+)/))) it.acb = m[1]; else if ((m = x.match(/^(\d+) charges(?: \((.*)\))?/))) { it.max = +m[1]; it.recharge = m[2] || ''; } else if ((m = x.match(/^(\d*d\d+\S*)(?: (.+))?$/i))) { it.dmg = m[1]; it.dtype = m[2] || ''; } else it.type = x; }); (out.hb = out.hb || []).push(it); });
+    extras.forEach(x => { const body = g(x.key); if (!body) return; const o = x.loose && looseSheet(body, rules); if (o) addLoose(out, o); else out.doc.extra.push({ title: x.title, text: body }); });
     const pre = g('pre'); if (pre) out.doc.extra.unshift({ title: 'Notes', text: pre });
     return out;
   }
+  root.looseSheet = looseSheet; root.addLoose = addLoose;
   root.parseSheet = parseSheet;
   if (typeof module !== 'undefined') module.exports = parseSheet;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1106,6 +1222,12 @@ function docDefaults(p){const sp=R.species[p.species],cls=p.classes.map(c=>rc(c.
   backstory:'',past10:'',features:p.classes.map(c=>{const d=rc(c.name);return d?d.features.filter(f=>f.level<=c.level).map(f=>f.name).join(', '):''}).filter(Boolean).join('\n'),
   appearance:'Eyes: \nHair: \nSkin: \nAge: \nHeight: ',alignment:'',spellmod:'',spells:{}}}
 function welcome(){return `<div class="ic" style="text-align:center;padding:22px"><h2 style="font-size:28px;margin-bottom:6px">Welcome to the table</h2><p>Set up a campaign in four quick steps, then build characters or paste their Google Doc sheets.</p><div class="row" style="justify-content:center"><button type="button" class="pri" data-a="setupCamp">Set up my campaign</button><button type="button" data-a="addChar">Make a character</button></div></div>`}
+const LOOSEC=new Map(),isLoose=t=>{t=String(t||'');if(t.length<60)return false;if(!LOOSEC.has(t)){if(LOOSEC.size>40)LOOSEC.clear();let o=null;try{o=looseSheet(t,R)}catch(e){}LOOSEC.set(t,!!(o&&Object.keys(o.scores).length>2))}return LOOSEC.get(t)};
+// a Notes box that is really a whole sheet: put each part in its own box, only where that box is empty
+function sortNotes(p,i){const x=p.doc?.extra?.[i];if(!x)return;const o=looseSheet(x.text,R);if(!o)return;const D=docDefaults(p),d=p.doc,out={doc:d,scores:p.scoresSet===false||AB.every(a=>+p.scores[a]===10)?{}:{...p.scores},classes:p.classes,species:p.species,background:p.background,ac:p.ac,speed:p.speed,hp:p.hp,maxHp:p.maxHp,skills:p.skills||[],saveProf:p.saveProf||[],gp:p.coins?.gp||0,weak:p.weak,resist:p.resist,immune:p.immune};
+ ['prof','lang','gold','items','racial','traits','features','appearance'].forEach(k=>{if(d[k]===D[k])d[k]=''});d.extra.splice(i,1);addLoose(out,o);['prof','lang','gold','racial','traits','appearance'].forEach(k=>{if(!String(d[k]||'').trim())delete d[k]});
+ p.scores=Object.assign({str:10,dex:10,con:10,int:10,wis:10,cha:10},out.scores);p.scoresSet=true;['classes','species','background','ac','speed','hp','maxHp','skills','saveProf'].forEach(k=>{if(out[k]!=null)p[k]=out[k]});if(out.resist)p.resist=out.resist;p.coins=Object.assign(p.coins||{},{gp:out.gp});
+ out.own.forEach(n=>{if(!p.items.some(y=>itKey(y)===itKey(n)))p.items.push(n)});if(SRD2)p.items.push(...sheetItems(p));return out}
 function vSheetDoc(p){const D=docDefaults(p),d=p.doc||{},v=f=>d[f]??D[f],k='p:'+p.id+':',M={};AB.forEach(a=>M[a]=mod(p.scores[a]));const cast=casting(p),dm=UI.mode==='dm';
  const box=(label,f,rows)=>`<div class="gbox"><div class="glab">${label}</div><textarea class="gta ag" rows="${rows||2}" data-k="${k}doc.${f}" aria-label="${label}">${esc(v(f))}</textarea></div>`;
  const twin=(l1,f1,l2,f2)=>`<div class="gbox"><div class="glab">${l1}</div><textarea class="gta ag" rows="2" data-k="${k}doc.${f1}" aria-label="${l1}">${esc(v(f1))}</textarea><div class="glab">${l2}</div><textarea class="gta ag" rows="1" data-k="${k}doc.${f2}" aria-label="${l2}">${esc(v(f2))}</textarea></div>`;
@@ -1118,14 +1240,14 @@ function vSheetDoc(p){const D=docDefaults(p),d=p.doc||{},v=f=>d[f]??D[f],k='p:'+
  <h3 class="gh">Character Overview</h3>
  <div class="gt3"><div><span>PROFICIENCY BONUS</span><b>${sg(pbOf(p))}</b></div><div><span>ARMOR CLASS (AC)</span><input class="gin gbig" type="number" inputmode="numeric" data-k="${k}ac" value="${acOf(p)}" aria-label="Armor class"></div><div><span>SPEED</span><input class="gin gbig" data-k="${k}speed" value="${esc(p.speed||'')}" placeholder="30 ft." aria-label="Speed"></div></div>
  <h3 class="gh">Weaknesses &amp; Resistances</h3>
- <div class="gt3">${[['WEAKNESSES','weak'],['RESISTANCES','resist'],['IMMUNITIES','immune']].map(([l,f])=>`<div><span>${l}</span><input class="gin" data-k="${k}${f}" value="${esc(p[f]||'')}" placeholder="None" aria-label="${l}"></div>`).join('')}</div>
+ <div class="gt3">${[['WEAKNESSES','weak'],['RESISTANCES','resist'],['IMMUNITIES','immune']].map(([l,f])=>`<div><span>${l}</span><textarea class="gta ag" rows="1" style="width:100%;min-width:0;min-height:0;text-align:center" data-k="${k}${f}" placeholder="None" aria-label="${l}">${esc(p[f]||'')}</textarea></div>`).join('')}</div>
  ${(p.hb?.items||[]).length||(p.hb?.feats||[]).length?`<h3 class="gh">Homebrew</h3>${(p.hb.items||[]).length?`<div class="gbox"><div class="glab">HOMEBREW ITEMS</div>${p.hb.items.map(it=>`<p class="gp"><b>${esc(it.name)}</b>${[it.rarity,it.type,it.attune?'attuned':'',it.tohit?'attack '+it.tohit:'',it.dmg?it.dmg+(it.dtype?' '+it.dtype:''):'',it.acb?'AC '+it.acb:'',it.max?it.max+' charges':''].filter(Boolean).map(x=>' · '+esc(x)).join('')}${it.text?': '+esc(it.text):''}</p>`).join('')}</div>`:''}${(p.hb.feats||[]).length?`<div class="gbox"><div class="glab">HOMEBREW FEATURES</div>${p.hb.feats.map(f=>`<p class="gp"><b>${esc(f.name)}</b>${f.src?' ('+esc(f.src)+')':''}${f.max?' · '+f.max+' uses'+(f.recharge?' per '+esc(f.recharge.toLowerCase()):''):''}${f.text?': '+esc(f.text):''}</p>`).join('')}</div>`:''}<p class="tag" style="font-family:'Alegreya Sans',sans-serif">Edit these on the Gear and Features tabs.</p>`:''}
  <h3 class="gh">Ability Scores</h3>
  <div class="gt6">${AB.map(a=>`<div><span>${a.toUpperCase()}</span><input class="gin gbig" type="number" inputmode="numeric" data-k="${k}scores.${a}" value="${esc(p.scores[a])}" aria-label="${ABN[a]}"><button type="button" class="gmod" data-a="rollP" data-v="ab:${a}" aria-label="Roll ${ABN[a]}">(${sg(M[a])})</button></div>`).join('')}</div>
  <h3 class="gh">Proficiencies &amp; Languages</h3>${twin('PROFICIENCIES','prof','LANGUAGES','lang')}
  <h3 class="gh">Items &amp; Gold</h3>${twin('GOLD &amp; CURRENCY','gold','EQUIPMENT &amp; ITEMS','items')}
  ${box('RACIAL TRAITS','racial',4)}${box('TRAITS','traits',5)}
- ${(d.extra||[]).map((x,i)=>`<div class="gbox"><input class="gin glab" style="width:100%" data-k="${k}doc.extra.${i}.title" value="${esc(x.title)}" aria-label="Box title"><textarea class="gta ag" rows="2" data-k="${k}doc.extra.${i}.text" aria-label="${esc(x.title)}">${esc(x.text)}</textarea></div>`).join('')}
+ ${(d.extra||[]).map((x,i)=>`<div class="gbox"><input class="gin glab" style="width:100%" data-k="${k}doc.extra.${i}.title" value="${esc(x.title)}" aria-label="Box title"><textarea class="gta ag" rows="2" data-k="${k}doc.extra.${i}.text" aria-label="${esc(x.title)}">${esc(x.text)}</textarea>${isLoose(x.text)?`<button type="button" class="pri" style="margin-top:6px" data-a="sortNotes" data-v="${i}">Sort these notes into the sheet</button>`:''}</div>`).join('')}
  ${box('CHARACTER BACKSTORY','backstory',3)}${box('BACKSTORY FOR PAST 10 YEARS','past10',2)}${box('CLASS FEATURES','features',3)}
  <h3 class="gh">Spells &amp; Slots</h3><p class="gp">Spellcasting modifier: <input class="gin" style="width:5ch" data-k="${k}doc.spellmod" value="${esc(v('spellmod')||(cast?sg(cast.atk):''))}" aria-label="Spellcasting modifier"></p>
  <div class="gt3s">${spellBox('CANTRIPS','cantrips')}${lv.map(n=>spellBox(`${ord(n)} LEVEL (${sl[n-1]||0} SLOTS)`,'l'+n)).join('')}${spellBox('SPELLBOOK','spellbook')}${spellBox('OTHER SPELLS','otherspells')}</div>
@@ -1207,7 +1329,7 @@ function wizChar(){const w=UI.wz,d=w.d;let body='',next='wzNext',label='Next';
   <label class="f" style="margin-top:10px">Background boost<select data-wz="boost">${opts.flatMap(x=>opts.filter(y=>y!==x).map(y=>`<option value="${x},${y}" ${d.boost===x+','+y?'selected':''}>+2 ${x.toUpperCase()}, +1 ${y.toUpperCase()}</option>`)).join('')}<option value="all" ${d.boost==='all'?'selected':''}>+1 to ${opts.join(', ').toUpperCase()}</option></select></label><p class="note">Standard array puts the best scores where ${esc(d.cls)}s want them.</p>`}
  else if(w.step===5){const c=rc(d.cls),b=R.backgrounds[d.bg],bs=b?b.skills:[],pool=(c&&c.skills)||Object.keys(R.skills),n=c?c.skillPicks:2;
   body=`${head('Skills')}<p class="note">Pick ${n}. Your background already gives ${esc(bs.join(' and '))}.</p><div class="rl">${[...new Set([...bs,...pool])].map(s=>{const lock=bs.includes(s),on=lock||d.skills.includes(s);return `<div><input type="checkbox" data-wzs="${esc(s)}" ${on?'checked':''} ${lock?'disabled':''} aria-label="${esc(s)}"><span>${esc(s)}</span></div>`}).join('')}</div>`}
- else{const P=d.parsed;body=`${head('Check it')}${P?`<p><b>${esc(P.name||d.name)}</b>: ${esc(P.species||'')} ${esc((P.classes||[]).map(c=>c.name+' '+c.level).join(' / ')||'no class found')}</p><p class="tag">HP ${esc(P.hp??'?')}/${esc(P.maxHp??'?')} · AC ${esc(P.ac??'?')} · ${AB.map(a=>a.toUpperCase()+' '+(P.scores[a]??'?')).join(' · ')}</p><p class="tag">${P.skills.length} skills · ${P.slotsOverride?'spell slots '+esc(P.slotsOverride):'no spell slots'} · every box from the doc is kept</p>`
+ else{const P=d.parsed;body=`${head('Check it')}${P?`<p><b>${esc(P.name||d.name)}</b>: ${esc(P.species||'')} ${esc((P.classes||[]).map(c=>c.name+' '+c.level).join(' / ')||'no class found')}</p><p class="tag">HP ${esc(P.hp??'?')}/${esc(P.maxHp??'?')} · AC ${esc(P.ac??'?')} · ${AB.map(a=>a.toUpperCase()+' '+(P.scores[a]??'?')).join(' · ')}</p><p class="tag">${P.skills.length} skills · ${P.slotsOverride?'spell slots '+esc(P.slotsOverride):'no spell slots'} · every box from the doc is kept</p>${P.loose?`<p class="tag">These were loose notes, so they were sorted into the sheet's boxes. Give it a quick look over.${P.loose.skills?' <b>The sheet does not say which skills are trained: pick them under Edit.</b>':''}</p>`:''}`
   :`<p><b>${esc(d.name||'New hero')}</b>: ${esc(d.species)} ${esc(d.cls)} ${esc(d.level)}${d.sub?' ('+esc(d.sub)+')':''}, ${esc(d.bg)}</p><p class="tag">${AB.map(a=>a.toUpperCase()+' '+finalScore(d,a)).join(' · ')}</p><p class="tag">Skills: ${esc([...(R.backgrounds[d.bg]?.skills||[]),...d.skills].join(', '))}</p>`}`;next='wzMakeChar';label='Create character'}
  sheet(body+(w.step===0?'<button type="button" class="ghost" style="width:100%;margin-top:6px" data-a="close">Cancel</button>':`<div class="row" style="margin-top:14px"><button type="button" class="grow" data-a="wzBack">Back</button><button type="button" class="pri grow" data-a="${next}">${label}</button></div>`))}
 function finalScore(d,a){let v=+d.scores[a]||10;if(d.boost==='all'){if(R.backgrounds[d.bg]?.abilities.includes(a))v+=1}else if(d.boost){const[x,y]=d.boost.split(',');if(a===x)v+=2;if(a===y)v+=1}return Math.min(20,v)}
@@ -1215,7 +1337,8 @@ function stdScores(d){const arr=[15,14,13,12,10,8],o={};PRI(d.cls).forEach((a,i)
 function makeChar(d,target){const P=d.parsed;let p=target||newPC();
  if(P){Object.assign(p,{name:P.name||d.name||p.name,player:d.player||p.player,species:P.species||p.species,background:P.background||'',classes:P.classes.length?P.classes:[{name:'Fighter',level:1,sub:''}],
    scores:Object.assign({str:10,dex:10,con:10,int:10,wis:10,cha:10},P.scores),scoresSet:true,hp:P.hp??null,maxHp:P.maxHp??null,ac:P.ac??null,speed:P.speed||'',skills:P.skills,saveProf:P.saveProf,
-   slotsOverride:P.slotsOverride,doc:P.doc});p.coins=Object.assign(p.coins||{},{gp:P.gp||0})}
+   slotsOverride:P.slotsOverride,doc:P.doc});p.coins=Object.assign(p.coins||{},{gp:P.gp||0});['weak','resist','immune'].forEach(k=>{if(P[k])p[k]=P[k]});
+  const has=n=>(p.items||[]).some(x=>itKey(x)===itKey(n));p.items=p.items||[];(P.own||[]).forEach(n=>{if(!has(n))p.items.push(n)});(P.hb||[]).forEach(x=>{const H=hbList(p,'items');if(!H.some(y=>itKey(y.name)===itKey(x.name)))H.push({id:nid('h'),...x})})}
  else{const c=rc(d.cls),sc={};AB.forEach(a=>sc[a]=finalScore(d,a));const dx=mod(sc.dex);
   Object.assign(p,{name:d.name||'New hero',player:d.player,species:d.species,background:d.bg,classes:[{name:d.cls,level:+d.level||1,sub:d.sub||''}],scores:sc,scoresSet:true,hp:null,maxHp:null,
    ac:d.cls==='Monk'?10+dx+mod(sc.wis):d.cls==='Barbarian'?10+dx+mod(sc.con):10+dx,speed:(R.species[d.species]?.speed||30)+' ft.',skills:[...(R.backgrounds[d.bg]?.skills||[]),...d.skills],saveProf:c?c.saves.slice():[]});
@@ -1268,7 +1391,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
  if(what==='story'){useStory(r.html,r.text,title,r.tabs);return}
  if(what==='doc'){const x=makeDoc(title,r);C.docs.unshift(x);UI.doc=x.id;save();render();toast('Loaded '+esc(title)+(x.tabs?' with '+x.tabs.length+' tabs':''));return}
  if(what==='docins'){const ed=$('#ged');if(!ed)return;ed.focus();document.execCommand('insertHTML',false,r.html);docSaveSoon();toast('Added '+esc(title));return}
- if(what==='char'){const P=parseSheet(r.text,R);if(!P.name&&!P.classes.length&&!Object.keys(P.scores).length){toast('No character found in that file. Is it in the D&D format layout?');return}UI.wz.d.parsed=P;UI.wz.step=6;wizChar();return}
+ if(what==='char'){const P=parseSheet(/\.docx$/i.test(f.name)?r.text.replace(/\n\n/g,'\n'):r.text,R);if(!P.name&&!P.classes.length&&!Object.keys(P.scores).length){toast('No character found in that file. Is it in the D&D format layout?');return}UI.wz.d.parsed=P;UI.wz.step=6;wizChar();return}
  if(what==='camp'){UI.wz.d.html=r.html;UI.wz.d.tabs=r.tabs||null;UI.wz.d.text=r.text;wizCamp();toast('Story loaded.')}},true);
 
 /* ---------- first open: your campaign before anything else ---------- */
@@ -1670,8 +1793,8 @@ function sbDice(h,who){const w=esc(who||'');return h.replace(/(<[^>]+>)|([^<]+)/
 
 /* ---------- real items: finding them for a character's gear, and one tidy-up of what was typed in before ---------- */
 // 'Torches x3', '10 Torches', 'Lantern, Hooded' and 'Rope (50 ft)' all find the real thing
-const itQty=n=>{const m=String(n).match(/^\s*(\d{1,4})\s*(?:x|×)?\s+(?=[a-z])|\s*[x×]\s*(\d{1,4})\s*$|\((\d{1,4})\)\s*$/i);return m?+(m[1]||m[2]||m[3]):0};
-const itBare=n=>String(n||'').replace(/[’‘]/g,"'").replace(/\([^)]*\)/g,' ').replace(/^\s*(?:\d+|an?)?[\s-]*(?:ft|feet|foot|days?|lbs?|pounds?|flasks?|vials?|sticks?|pieces?|sets?|sheets?|pairs?|bottles?|coils?|bundles?)\.?[’']?\s+(?:worth\s+)?of\s+/i,'').replace(/^\s*(?:\d{1,4}\s*(?:x|×)?\s+|an?\s+|the\s+)(?=[a-z+])/i,'').replace(/\s*[x×]\s*\d{1,4}\s*$/i,'').trim();
+const itQty=n=>{if(/^\s*\d+[\s-]*(?:ft|feet|foot|lbs?|pounds?)\b/i.test(n))return 0;const m=String(n).match(/^\s*(\d{1,4})\s*(?:x|×)?\s+(?=[a-z])|\s*[x×]\s*(\d{1,4})\s*$|\((\d{1,4})\)\s*$/i);return m?+(m[1]||m[2]||m[3]):0};
+const itBare=n=>String(n||'').replace(/[’‘]/g,"'").replace(/\([^)]*\)/g,' ').replace(/^\s*(?:\d+|an?)?[\s-]*(?:ft|feet|foot|bags?|days?|lbs?|pounds?|flasks?|vials?|sticks?|pieces?|sets?|sheets?|pairs?|bottles?|coils?|bundles?)\.?[’']?\s+(?:worth\s+)?of\s+/i,'').replace(/^\s*\d+\s+days?\s+(?=rations)/i,'').replace(/^\s*(?:\d{1,4}\s*(?:x|×)?\s+|an?\s+|the\s+)(?=[a-z+])/i,'').replace(/\s*[x×]\s*\d{1,4}\s*$/i,'').trim();
 const itKey=n=>itBare(n).toLowerCase().replace(/[^a-z0-9+ ]/g,'').replace(/\b(\w{3,}?)(?:es|e|s)\b/g,'$1').split(/\s+/).filter(Boolean).sort().join(' ');
 let ITIX=null;
 const IT_ALIAS={'plate':'Plate Armor','plate mail':'Plate Armor','full plate':'Plate Armor','half plate':'Half Plate Armor','leather':'Leather Armor','studded leather':'Studded Leather Armor','hide':'Hide Armor','padded':'Padded Armor','splint':'Splint Armor','splint mail':'Splint Armor','healing potion':'Potion of Healing','health potion':'Potion of Healing','crossbow':'Light Crossbow','lantern':'Hooded Lantern','hempen rope':'Rope','silk rope':'Rope','great axe':'Greataxe','great sword':'Greatsword','long sword':'Longsword','short sword':'Shortsword','long bow':'Longbow','short bow':'Shortbow','hand axe':'Handaxe','battle axe':'Battleaxe','war hammer':'Warhammer','quarter staff':'Quarterstaff','iron rations':'Rations','bed roll':'Bedroll','arrow':'Arrows (20)','bolt':'Bolts (20)','crossbow bolt':'Bolts (20)','dice':'Dice Set','explorer pack':"Explorer's Pack"};
@@ -1703,7 +1826,9 @@ document.addEventListener('input',e=>{if(e.target.id!=='itIn')return;UI.itQ=e.ta
 // the items a sheet names: its Items box and its attacks
 function sheetItems(p){const have=new Set(p.items.map(n=>realItem(n)?.name||itKey(n))),out=[],hb=new Set((p.hb?.items||[]).map(x=>itKey(x.name))),
   take=raw=>{const s=String(raw).replace(/^[\s•*\-–—·▪☐☑]+/,'').trim();if(!s||s.length>90)return;const head=s.split(/\s*(?::|\s[-–—]\s|=)\s*/)[0];for(const t of [s,head]){const c=campItem(t),r=c?null:realItem(t),n=c?c.name:r?.name;if(!n)continue;const id=realItem(n)?.name||itKey(n);if(have.has(id)||hb.has(itKey(n)))return;have.add(id);const q=itQty(s);out.push(q>1&&!/\(\d+\)$/.test(n)?`${n} ×${q}`:n);return}};
- String(p.doc?.items||'').split(/\n|;|,(?![^(]*\))/).forEach(x=>{const n0=out.length,h0=have.size;take(x);if(out.length===n0&&have.size===h0&&/\sand\s/i.test(x)&&!realItem(x))x.split(/\s+and\s+/i).forEach(take)});
+ String(p.doc?.items||'').replace(/(\d),(\d{3})\b/g,'$1$2').split(/\n|;|\.\s+(?=[A-Z])|,(?![^(]*\))/).forEach(x=>{const n0=out.length,h0=have.size;take(x);if(out.length===n0&&have.size===h0&&/\sand\s/i.test(x)&&!realItem(x))x.split(/\s+and\s+/i).forEach(take);
+  // a whole sentence ('The pack also has 50 feet of rope strapped to it'): look for a piece of gear inside it
+  if(out.length===n0&&have.size===h0){const W=x.trim().split(/\s+/);if(W.length>5)for(let i=0;i<W.length;i++)for(let k=4;k;k--){const s=W.slice(i,i+k).join(' ').replace(/[.,]$/,''),r=realItem(s);if(r&&!SRD2.items.includes(r)&&!/pack$/i.test(r.name)){take(r.name);i+=k-1;break}}}});
  (p.kit?.atk||[]).forEach(a=>take(a.n));return out}
 // a homebrew card with a real item's name: 'move' when there is nothing of the player's own on it, 'fill' when there is, null when it really is homebrew
 function hbReal(it){const r=realItem(it.name);if(!r)return null;const nd=s=>String(s||'').replace(/\s/g,'').toLowerCase(),die=nd(it.dmg).match(/^\d*d\d+/)?.[0]?.replace(/^d/,'1d');
@@ -2316,6 +2441,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  case'hbPip':{const o=hbList(P(),v).find(x=>x.id===id);if(!o)return;const j=+b.dataset.j;o.used=j<(+o.used||0)?j:j+1;save();break}
  case'hbRoll':{if(!parseRoll(v)){toast('Those dice can\'t be rolled. Write them like 2d6+3.');return}rollExpr(v,b.dataset.l||v,P()?.id);return}
 case'itAdd':{e.preventDefault();const p=P();p.items.push(v);UI.itQ='';save();toast('Added '+esc(v)+'.');break}
+ case'sortNotes':{await loadSRD2();const o=sortNotes(P(),+v);if(!o)return;save();toast(o.loose?.skills?'Sorted. The notes do not say which skills are trained: pick them under Edit.':'Notes sorted into the sheet.');break}
  case'itCat':UI.itT=UI.itT===v?'':v;break;
  case'itSheet':{if(!await loadSRD2()){toast('The item list did not load. Try again.');return}const p=P(),L=sheetItems(p);if(!L.length){toast('Nothing new found on the sheet.');return}p.items.push(...L);save();toast('Added '+esc(L.join(', '))+'.');break}
  case'rmItem':e.preventDefault();P().items.splice(+v,1);save();break;
